@@ -10,18 +10,23 @@
 <body>
 <div class="app">
   <aside class="sidebar">
-    <div class="logo">
+    <div class="logo" id="logo-btn">
       <svg viewBox="0 0 24 24"><path d="M19 22H5v-2h14v2M17.16 8.26A8.94 8.94 0 0 0 19 3l-4.5 1.5L13 2l-1.5 2.5L7 3c.16 2.09.75 4.02 1.84 5.26C7.11 9.57 6 11.65 6 14v4h12v-4c0-2.35-1.11-4.43-2.84-5.74M12 10a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3Z"/></svg>
       Better<span>Chess</span>
     </div>
+    <div class="nav-group-label">Play</div>
     <button class="nav-btn active" data-view="play">
       <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg> Play
     </button>
-    <button class="nav-btn" data-view="review">
-      <svg viewBox="0 0 24 24"><path d="M3 17h2v-7H3v7zm4 0h2V7H7v10zm4 0h2v-4h-2v4zm4 0h2V4h-2v13zm4 0h2v-9h-2v9z"/></svg> Review
+    <button class="nav-btn" data-view="puzzles">
+      <svg viewBox="0 0 24 24"><path d="M20.5 11H19V7c0-1.1-.9-2-2-2h-4V3.5a2.5 2.5 0 0 0-5 0V5H4c-1.1 0-1.99.9-1.99 2v3.8H3.5c1.49 0 2.7 1.21 2.7 2.7s-1.21 2.7-2.7 2.7H2V20c0 1.1.9 2 2 2h3.8v-1.5c0-1.49 1.21-2.7 2.7-2.7s2.7 1.21 2.7 2.7V22H17c1.1 0 2-.9 2-2v-4h1.5a2.5 2.5 0 0 0 0-5z"/></svg> Puzzles
     </button>
     <button class="nav-btn" data-view="learn">
       <svg viewBox="0 0 24 24"><path d="M12 3 1 9l11 6 9-4.91V17h2V9L12 3zm0 13.5-7-3.82v3.82C5 18.99 8.13 21 12 21s7-2.01 7-4.5v-3.82l-7 3.82z"/></svg> Learn
+    </button>
+    <div class="nav-group-label">Improve</div>
+    <button class="nav-btn" data-view="review">
+      <svg viewBox="0 0 24 24"><path d="M3 17h2v-7H3v7zm4 0h2V7H7v10zm4 0h2v-4h-2v4zm4 0h2V4h-2v13zm4 0h2v-9h-2v9z"/></svg> Review
     </button>
     <button class="nav-btn" data-view="history">
       <svg viewBox="0 0 24 24"><path d="M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6a7 7 0 1 1 7 7 6.95 6.95 0 0 1-4.95-2.05l-1.41 1.41A9 9 0 1 0 13 3zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/></svg> History
@@ -42,7 +47,7 @@
       <div class="player-bar">
         <div class="player-info">
           <div class="avatar" id="top-avatar">B</div>
-          <div>
+          <div class="player-meta">
             <div><span class="player-name" id="top-name">Opponent</span><span class="player-elo" id="top-elo">1200</span></div>
             <div class="captured-row" id="top-cap"></div>
           </div>
@@ -64,7 +69,7 @@
       <div class="player-bar">
         <div class="player-info">
           <div class="avatar" id="bot-avatar" style="background:var(--accent)">Y</div>
-          <div>
+          <div class="player-meta">
             <div><span class="player-name" id="bot-name">You</span><span class="player-elo" id="bot-elo">1000</span></div>
             <div class="captured-row" id="bot-cap"></div>
           </div>
@@ -82,6 +87,8 @@
     </aside>
   </main>
 </div>
+
+<div class="toast" id="toast"></div>
 
 <div class="modal-backdrop" id="promo-modal">
   <div class="modal">
@@ -104,13 +111,19 @@
 <script src="data.js"></script>
 <script src="engine.js"></script>
 <script>
-/* =========================
-   APP CONTROLLER
-========================= */
+/* =====================================================================
+   BETTERCHESS — APP CONTROLLER
+   ===================================================================== */
 const defaultSettings = {
-  theme: "classic", pieceStyle: "classic", coords: true,
-  hints: true, sound: true, autoQueen: true, coachId: "gotham"
+  theme: "classic",
+  pieceStyle: "classic",
+  coords: true,
+  hints: true,
+  sound: true,
+  autoQueen: true,
+  coachId: "gotham"
 };
+
 let settings = Object.assign({}, defaultSettings, JSON.parse(localStorage.getItem("bc_settings") || "{}"));
 let userElo = parseInt(localStorage.getItem("bc_user_elo") || "1000", 10);
 let gameHistory = JSON.parse(localStorage.getItem("bc_history") || "[]");
@@ -118,9 +131,18 @@ let gameHistory = JSON.parse(localStorage.getItem("bc_history") || "[]");
 function saveSettings() { localStorage.setItem("bc_settings", JSON.stringify(settings)); }
 function saveHistory() { localStorage.setItem("bc_history", JSON.stringify(gameHistory)); }
 
+let toastTimer = null;
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+}
+
 let appView = "play";
 let gameActive = false;
-let gameMode = "bot";
+let gameMode = "bot"; // bot | coach | online | local
 let selectedBot = BOTS[6];
 let userSide = "w";
 let timeControlSec = 600;
@@ -139,13 +161,21 @@ let pendingPromo = null;
 let botTimer = null;
 let lastCoachReply = null;
 
-// Online P2P
+// Online P2P (PeerJS)
 let peer = null, conn = null, onlineRoomCode = "", onlineStatus = "Not connected";
 
-// Review / Learn / Analysis
+// Review / Learn / Puzzles / Analysis
 let reviewData = null, reviewIndex = 0, reviewPlayTimer = null, reviewRunning = false;
 let learnCat = "openings", activeLesson = null, lessonStep = 0, lessonMode = "learn";
 let analysisTopLines = [];
+
+let puzzleIdx = 0;
+let puzzleSolved = 0;
+let puzzleStreak = 0;
+let rushActive = false;
+let rushTime = 180;
+let rushTimer = null;
+let rushStrikes = 0;
 
 /* Audio */
 let audioCtx = null;
@@ -161,18 +191,23 @@ function playSnd(type) {
     } else if (type === "check") {
       o.frequency.setValueAtTime(520, now); o.frequency.exponentialRampToValueAtTime(340, now + 0.12);
       g.gain.setValueAtTime(0.16, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+    } else if (type === "success") {
+      o.frequency.setValueAtTime(440, now); o.frequency.exponentialRampToValueAtTime(660, now + 0.14);
+      g.gain.setValueAtTime(0.14, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
     } else {
       o.frequency.setValueAtTime(310, now); o.frequency.exponentialRampToValueAtTime(160, now + 0.06);
       g.gain.setValueAtTime(0.14, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
     }
-    o.start(now); o.stop(now + 0.15);
+    o.start(now); o.stop(now + 0.17);
   } catch (e) {}
 }
 
-/* Pieces */
+/* Vector Pieces */
 function pieceSVG(color, type) {
   const style = settings.pieceStyle;
-  let fill = color === "w" ? "#fff" : "#222", stroke = color === "w" ? "#222" : "#000", inner = color === "w" ? "#222" : "#e8e8e8";
+  let fill = color === "w" ? "#fff" : "#222";
+  let stroke = color === "w" ? "#222" : "#000";
+  let inner = color === "w" ? "#222" : "#e8e8e8";
   if (style === "ivory") { fill = color === "w" ? "#f5ecd7" : "#1f1d1b"; stroke = color === "w" ? "#3e3528" : "#000"; }
   if (style === "gold") { fill = color === "w" ? "#f7e8c3" : "#4a3728"; stroke = "#1e1610"; inner = color === "w" ? "#6b5028" : "#e5c17d"; }
   const sw = style === "bold" ? "2.4" : "1.6";
@@ -220,6 +255,7 @@ function joinOnlineGame(code) {
 function setupOnlineConn() {
   conn.on("open", () => {
     onlineStatus = "Connected live!";
+    showToast("Online match connected!");
     if (userSide === "b") startNewGame();
     else renderPanel();
   });
@@ -258,7 +294,7 @@ function animatePieceSlide(fromIdx, toIdx, piece) {
   const tEl = boardEl.querySelector(`.sq[data-idx="${toIdx}"] .piece-el`);
   if (tEl) tEl.style.opacity = "0";
   requestAnimationFrame(() => { ghost.style.transform = `translate3d(${r2.left - r1.left}px, ${r2.top - r1.top}px, 0)`; });
-  setTimeout(() => { ghost.remove(); if (tEl) tEl.style.opacity = "1"; }, 280);
+  setTimeout(() => { ghost.remove(); if (tEl) tEl.style.opacity = "1"; }, 270);
 }
 
 function renderBoard(badgeObj = null) {
@@ -309,19 +345,20 @@ function renderArrows() {
     l.setAttribute("x1", x1); l.setAttribute("y1", y1);
     l.setAttribute("x2", x2 - (dx / len) * 26); l.setAttribute("y2", y2 - (dy / len) * 26);
     l.setAttribute("stroke", a.color === "blue" ? "#5c8bb0" : "#e05a5a");
-    l.setAttribute("stroke-width", "16"); l.setAttribute("stroke-linecap", "round"); l.setAttribute("opacity", "0.82");
+    l.setAttribute("stroke-width", "16"); l.setAttribute("stroke-linecap", "round"); l.setAttribute("opacity", "0.84");
     l.setAttribute("marker-end", `url(#${a.color === "blue" ? "ah-blue" : "ah-red"})`);
     arrowLayer.appendChild(l);
   }
 }
 
-/* Drag & Click */
+/* Input Handling */
 let dragState = null;
 function canMove(p) {
   if (!p) return false;
   if (appView === "play") return gameActive && (gameMode === "local" ? p.color === state.turn : p.color === userSide && state.turn === userSide);
   if (appView === "analysis") return p.color === state.turn;
   if (appView === "learn" && activeLesson) return p.color === state.turn;
+  if (appView === "puzzles") return p.color === state.turn;
   return false;
 }
 
@@ -383,10 +420,48 @@ function attemptMove(m, anim) {
 }
 
 function executeMove(m, anim = true, emitOnline = true) {
+  // Handle Puzzles
+  if (appView === "puzzles") {
+    const pz = PUZZLES[puzzleIdx % PUZZLES.length];
+    if (idxToSq(m.from) === pz.from && idxToSq(m.to) === pz.to) {
+      const piece = state.board[m.from];
+      state = applyRawMove(state, m);
+      lastMove = { from: m.from, to: m.to };
+      arrows = [];
+      puzzleSolved++; puzzleStreak++;
+      playSnd("success");
+      renderBoard();
+      if (anim) animatePieceSlide(m.from, m.to, piece);
+      showToast(`Solved! Streak: ${puzzleStreak}`);
+      setTimeout(() => {
+        if (appView === "puzzles") {
+          puzzleIdx = (puzzleIdx + 1) % PUZZLES.length;
+          loadPuzzle(puzzleIdx);
+        }
+      }, 850);
+    } else {
+      puzzleStreak = 0;
+      if (rushActive) {
+        rushStrikes++;
+        if (rushStrikes >= 3) { stopRush(); showToast("Puzzle Rush over (3 strikes)!"); }
+      } else {
+        showToast("Not the best move — try again!");
+      }
+      renderPanel();
+    }
+    return;
+  }
+
+  // Handle Learn Practice
   if (appView === "learn" && activeLesson && lessonMode === "practice") {
     const exp = activeLesson.steps[lessonStep];
-    if (idxToSq(m.from) !== exp.from || idxToSq(m.to) !== exp.to) { renderBoard(); return; }
+    if (idxToSq(m.from) !== exp.from || idxToSq(m.to) !== exp.to) {
+      showToast("Try a different move!");
+      renderBoard();
+      return;
+    }
   }
+
   const piece = state.board[m.from], fenBefore = toFEN(state), isCap = !!state.board[m.to] || m.epCap;
   const ns = applyRawMove(state, m), san = toSAN(state, m, ns), fenAfter = toFEN(ns);
   moveLog.push({ from: m.from, to: m.to, san, promo: m.promo, color: state.turn, fenBefore, fenAfter });
@@ -403,7 +478,8 @@ function executeMove(m, anim = true, emitOnline = true) {
 
   if (appView === "play" && gameActive) {
     if (gameMode === "coach" && moveLog[moveLog.length - 1].color === userSide) {
-      lastCoachReply = (COACHES.find(c => c.id === settings.coachId) || COACHES[0]).good;
+      const c = COACHES.find(x => x.id === settings.coachId) || COACHES[0];
+      lastCoachReply = c.good;
     }
     renderPanel();
     if (!checkGameOver() && (gameMode === "bot" || gameMode === "coach") && state.turn !== userSide) {
@@ -413,7 +489,7 @@ function executeMove(m, anim = true, emitOnline = true) {
         const top = getBestMoves(state, gameMode === "coach" ? 2 : selectedBot.depth, 4);
         if (!top.length) return;
         let pick = top[0].move;
-        if (gameMode === "bot" && selectedBot.noise > 0 && top.length > 1 && Math.random() < Math.min(0.7, selectedBot.noise / 400)) {
+        if (gameMode === "bot" && selectedBot.noise > 0 && top.length > 1 && Math.random() < Math.min(0.72, selectedBot.noise / 400)) {
           pick = top[Math.floor(Math.random() * Math.min(top.length, 3))].move;
         }
         executeMove(pick, true, false);
@@ -439,9 +515,17 @@ function checkGameOver() {
   const leg = genLegalMoves(state);
   let title = null, reason = null, res = "*";
   if (leg.length === 0) {
-    if (inCheck(state, state.turn)) { const w = state.turn === "w" ? "Black" : "White"; title = `${w} Wins`; reason = "by Checkmate"; res = w === "White" ? "1-0" : "0-1"; }
-    else { title = "Draw"; reason = "by Stalemate"; res = "1/2-1/2"; }
-  } else if (state.half >= 100) { title = "Draw"; reason = "by 50-move rule"; res = "1/2-1/2"; }
+    if (inCheck(state, state.turn)) {
+      const w = state.turn === "w" ? "Black" : "White";
+      title = `${w} Wins`; reason = "by Checkmate"; res = w === "White" ? "1-0" : "0-1";
+    } else {
+      title = "Draw"; reason = "by Stalemate"; res = "1/2-1/2";
+    }
+  } else if (state.half >= 100) {
+    title = "Draw"; reason = "by 50-move rule"; res = "1/2-1/2";
+  } else if (isInsufficientMaterial(state)) {
+    title = "Draw"; reason = "by insufficient material"; res = "1/2-1/2";
+  }
   if (title) { finishGame(title, reason, res); return true; }
   return false;
 }
@@ -450,7 +534,7 @@ function finishGame(title, reason, result) {
   gameActive = false; clearInterval(clockTimer); clearTimeout(botTimer);
   const opp = gameMode === "coach" ? (COACHES.find(c => c.id === settings.coachId) || COACHES[0]) : gameMode === "bot" ? selectedBot : { name: gameMode === "online" ? "Online Friend" : "Local Player", elo: userElo };
   const rec = { id: Date.now(), date: new Date().toLocaleDateString(), title: `${userSide === "w" ? "You" : opp.name} vs ${userSide === "w" ? opp.name : "You"}`, result, reason, oppName: opp.name, oppElo: opp.elo, moves: [...moveLog], coachId: settings.coachId };
-  gameHistory.unshift(rec); if (gameHistory.length > 30) gameHistory.pop(); saveHistory();
+  gameHistory.unshift(rec); if (gameHistory.length > 40) gameHistory.pop(); saveHistory();
 
   if (gameMode !== "local") {
     const sc = (result === "1-0" && userSide === "w") || (result === "0-1" && userSide === "b") ? 1 : result === "1/2-1/2" ? 0.5 : 0;
@@ -497,6 +581,8 @@ function updateClocks() {
   a.textContent = fmtClk(clocks[tc]); b.textContent = fmtClk(clocks[bc]);
   a.classList.toggle("active", gameActive && state.turn === tc);
   b.classList.toggle("active", gameActive && state.turn === bc);
+  a.classList.toggle("low", gameActive && timeControlSec > 0 && clocks[tc] <= 20);
+  b.classList.toggle("low", gameActive && timeControlSec > 0 && clocks[bc] <= 20);
 }
 
 function updatePlayersUI() {
@@ -511,10 +597,13 @@ function updatePlayersUI() {
   if (tc !== userSide && gameMode === "bot") ta.innerHTML = selectedBot.svg; else ta.innerHTML = tc === userSide ? "Y" : "O";
   if (bc !== userSide && gameMode === "bot") ba.innerHTML = selectedBot.svg; else ba.innerHTML = bc === userSide ? "Y" : "O";
 
-  const base = { p: 8, n: 2, b: 2, r: 2, q: 1 }, cnt = { w: { p:0,n:0,b:0,r:0,q:0 }, b: { p:0,n:0,b:0,r:0,q:0 } };
-  for (const p of state.board) if (p && p.type !== "k") cnt[p.color][p.type]++;
-  const capS = col => { const o = col === "w" ? "b" : "w"; let s = ""; for (const t of ["q","r","b","n","p"]) s += UNI_CAP[t].repeat(Math.max(0, base[t] - cnt[o][t])); return s; };
-  document.getElementById("top-cap").textContent = capS(tc); document.getElementById("bot-cap").textContent = capS(bc);
+  const mat = getMaterialSummary(state);
+  const topCap = tc === "w" ? mat.wCap : mat.bCap;
+  const botCap = bc === "w" ? mat.wCap : mat.bCap;
+  const topAdv = tc === "w" ? mat.wAdv : mat.bAdv;
+  const botAdv = bc === "w" ? mat.wAdv : mat.bAdv;
+  document.getElementById("top-cap").innerHTML = `${topCap}${topAdv > 0 ? `<span class="mat-adv">+${topAdv}</span>` : ""}`;
+  document.getElementById("bot-cap").innerHTML = `${botCap}${botAdv > 0 ? `<span class="mat-adv">+${botAdv}</span>` : ""}`;
   updateClocks();
 }
 
@@ -530,12 +619,33 @@ function updateEvalBar() {
   document.getElementById("eval-bot").textContent = cp >= 0 ? txt : "";
 }
 
+/* Puzzles & Rush */
+function loadPuzzle(idx) {
+  const pz = PUZZLES[idx % PUZZLES.length];
+  state = parseFEN(pz.fen);
+  flipped = state.turn === "b";
+  lastMove = null; selectedSq = null; legalForSelected = []; arrows = [];
+  renderBoard(); renderPanel();
+}
+function stopRush() { clearInterval(rushTimer); rushTimer = null; rushActive = false; renderPanel(); }
+function startRush() {
+  rushActive = true; rushTime = 180; rushStrikes = 0; puzzleSolved = 0; puzzleStreak = 0;
+  clearInterval(rushTimer);
+  rushTimer = setInterval(() => {
+    rushTime--;
+    if (rushTime <= 0) { stopRush(); showToast(`Time up! Score: ${puzzleSolved}`); }
+    else if (appView === "puzzles") renderPanel();
+  }, 1000);
+  loadPuzzle(0);
+}
+
 /* Game Review */
 async function startReview(rec) {
   clearInterval(reviewPlayTimer); reviewPlayTimer = null;
   appView = "review"; updateNavActive(); reviewRunning = true; reviewData = null; renderPanel();
   const coach = COACHES.find(c => c.id === (rec.coachId || settings.coachId)) || COACHES[0];
   const evals = [0], classes = [];
+  const counts = { brilliant: 0, great: 0, best: 0, good: 0, book: 0, inaccuracy: 0, mistake: 0, blunder: 0 };
   let wAcc = 0, wN = 0, bAcc = 0, bN = 0, st = startState();
 
   for (let i = 0; i < rec.moves.length; i++) {
@@ -570,7 +680,9 @@ async function startReview(rec) {
     else if (drop <= 14) cls = "mistake";
     else cls = "blunder";
 
-    const note = (kingWander && (cls === "mistake" || cls === "blunder") ? "Wandering your king in the opening forfeits castling and exposes it! " : "") + coach[cls];
+    counts[cls]++;
+    const motif = typeof detectTactic === "function" ? detectTactic(st, mv, ns, bestSan, drop) : "";
+    const note = motif ? `${motif} ${coach[cls]}` : coach[cls];
     classes.push({ cls, bestSan, bestFrom: bf, bestTo: bt, note });
     if (!isBook) { const a = moveAccFromDrop(drop); if (mv.color === "w") { wAcc += a; wN++; } else { bAcc += a; bN++; } }
     st = ns;
@@ -580,7 +692,7 @@ async function startReview(rec) {
   const wa = acc(wAcc, wN), ba = acc(bAcc, bN);
   const gElo = a => Math.max(200, Math.min(2900, Math.round((Math.max(400, Math.min(2600, rec.oppElo || 1000)) + (a - 72) * 14) / 50) * 50));
   reviewRunning = false;
-  reviewData = { moves: rec.moves, evals, classes, whiteAcc: wa, blackAcc: ba, whiteElo: gElo(wa), blackElo: gElo(ba) };
+  reviewData = { moves: rec.moves, evals, classes, counts, whiteAcc: wa, blackAcc: ba, whiteElo: gElo(wa), blackElo: gElo(ba) };
   reviewIndex = 0; applyReviewStep(false);
 }
 
@@ -597,21 +709,25 @@ function applyReviewStep(anim = true) {
   renderPanel();
 }
 
-/* Panels */
+/* Views & Panels */
 function updateNavActive() { document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.view === appView)); }
 function switchView(v) {
   clearInterval(reviewPlayTimer); reviewPlayTimer = null;
+  if (v !== "puzzles" && rushActive) stopRush();
   appView = v; updateNavActive(); selectedSq = null; legalForSelected = []; arrows = [];
   if (v === "analysis") { analysisTopLines = getBestMoves(state, 2, 3); arrows = analysisTopLines[0] ? [{ from: analysisTopLines[0].move.from, to: analysisTopLines[0].move.to, color: "blue" }] : []; }
   else if (v === "learn" && !activeLesson) { activeLesson = LESSONS[learnCat][0]; lessonStep = 0; state = activeLesson.fen ? parseFEN(activeLesson.fen) : startState(); lastMove = null; }
+  else if (v === "puzzles") { loadPuzzle(puzzleIdx); return; }
   renderBoard(); renderPanel();
 }
 document.querySelectorAll(".nav-btn").forEach(b => b.onclick = () => switchView(b.dataset.view));
+document.getElementById("logo-btn").onclick = () => switchView("play");
 
 function renderPanel() {
   const t = document.getElementById("panel-title"), s = document.getElementById("panel-sub"), b = document.getElementById("panel-body");
   b.innerHTML = ""; s.textContent = "";
   if (appView === "play") renderPlayPanel(t, s, b);
+  else if (appView === "puzzles") renderPuzzlesPanel(t, s, b);
   else if (appView === "review") renderReviewPanel(t, s, b);
   else if (appView === "learn") renderLearnPanel(t, s, b);
   else if (appView === "history") renderHistoryPanel(t, s, b);
@@ -679,7 +795,7 @@ function renderPlayPanel(t, s, b) {
     r.querySelector("#ss").onchange = e => { userSide = e.target.value; flipped = userSide === "b"; renderBoard(); };
     b.appendChild(r);
 
-    const go = document.createElement("button"); go.className = "btn btn-primary"; go.style.padding = "14px"; go.style.fontSize = "16px";
+    const go = document.createElement("button"); go.className = "btn btn-primary btn-lg";
     go.textContent = "Start Game"; go.onclick = startNewGame; b.appendChild(go);
     return;
   }
@@ -701,6 +817,35 @@ function renderPlayPanel(t, s, b) {
   const rb = document.createElement("button"); rb.className = "btn btn-sm"; rb.textContent = "Resign";
   rb.onclick = () => { if (gameMode === "online" && conn && conn.open) conn.send({ type: "resign" }); const w = state.turn === "w" ? "Black" : "White"; finishGame(`${w} Wins`, "by resignation", w === "White" ? "1-0" : "0-1"); };
   ctrl.appendChild(rb); b.appendChild(ctrl);
+}
+
+function renderPuzzlesPanel(t, s, b) {
+  const pz = PUZZLES[puzzleIdx % PUZZLES.length];
+  t.textContent = rushActive ? "Puzzle Rush" : "Tactical Puzzles";
+  s.textContent = rushActive ? `${Math.floor(rushTime/60)}:${rushTime%60<10?"0":""}${rushTime%60}` : `Rated ${pz.rating}`;
+
+  const st = document.createElement("div"); st.className = "review-stats";
+  st.innerHTML = `<div class="stat-card"><div class="stat-val">${puzzleSolved}</div><div class="stat-lbl">Solved</div></div>
+    <div class="stat-card"><div class="stat-val">${rushActive ? (3 - rushStrikes) : puzzleStreak}</div><div class="stat-lbl">${rushActive ? "Lives Left" : "Streak"}</div></div>`;
+  b.appendChild(st);
+
+  const bx = document.createElement("div"); bx.className = "coach-box";
+  bx.innerHTML = `<div><div class="coach-name">${pz.title} (${state.turn === "w" ? "White" : "Black"} to move)</div>
+    <div class="coach-msg">Find the winning move on the board!</div></div>`;
+  b.appendChild(bx);
+
+  const row = document.createElement("div"); row.className = "row";
+  const hb = document.createElement("button"); hb.className = "btn btn-sm"; hb.textContent = "Show Hint";
+  hb.onclick = () => { arrows = [{ from: sqToIdx(pz.from), to: sqToIdx(pz.to), color: "blue" }]; renderArrows(); showToast(pz.hint); };
+  const nb = document.createElement("button"); nb.className = "btn btn-sm"; nb.textContent = "Skip";
+  nb.onclick = () => { puzzleIdx = (puzzleIdx + 1) % PUZZLES.length; loadPuzzle(puzzleIdx); };
+  row.append(hb, nb); b.appendChild(row);
+
+  const rb = document.createElement("button");
+  rb.className = rushActive ? "btn btn-sm" : "btn btn-primary";
+  rb.textContent = rushActive ? "Stop Puzzle Rush" : "Start 3-Min Puzzle Rush";
+  rb.onclick = () => { if (rushActive) stopRush(); else startRush(); };
+  b.appendChild(rb);
 }
 
 function renderReviewPanel(t, s, b) {
@@ -726,6 +871,17 @@ function renderReviewPanel(t, s, b) {
     <div class="stat-card"><div class="stat-val">${reviewData.blackAcc}%</div><div class="stat-lbl">Black • Elo ${reviewData.blackElo}</div></div>`;
   b.appendChild(st);
 
+  if (reviewData.counts) {
+    const csGrid = document.createElement("div"); csGrid.className = "class-summary";
+    for (const k of ["best","good","book","inaccuracy","mistake","blunder","great","brilliant"]) {
+      const ch = document.createElement("div"); ch.className = "class-count-chip";
+      ch.style.color = CLASS_INFO[k].color;
+      ch.textContent = `${CLASS_INFO[k].sym} ${reviewData.counts[k]}`;
+      csGrid.appendChild(ch);
+    }
+    b.appendChild(csGrid);
+  }
+
   const gb = document.createElement("div"); gb.className = "graph-box";
   const ev = reviewData.evals, pts = ev.map((v, i) => `${ev.length <= 1 ? 0 : i / (ev.length - 1) * 300},${100 - cpToWinPct(v)}`).join(" ");
   gb.innerHTML = `<svg viewBox="0 0 300 100" preserveAspectRatio="none"><line x1="0" y1="50" x2="300" y2="50" stroke="#555"/><polyline points="${pts}" fill="none" stroke="var(--accent)" stroke-width="2.5"/></svg>`;
@@ -744,7 +900,7 @@ function renderReviewPanel(t, s, b) {
   cr.appendChild(mk(">", () => { clearInterval(reviewPlayTimer); reviewPlayTimer = null; if (reviewIndex < reviewData.moves.length) { reviewIndex++; applyReviewStep(true); } }));
   cr.appendChild(mk(">|", () => { clearInterval(reviewPlayTimer); reviewPlayTimer = null; reviewIndex = reviewData.moves.length; applyReviewStep(false); }));
   b.appendChild(cr);
-  b.appendChild(buildMoves(reviewData.moves, reviewIndex - 1, idx => { clearInterval(reviewPlayTimer); reviewPlayTimer = null; reviewIndex = idx + 1; applyReviewStep(true); }));
+  b.appendChild(buildMoves(reviewData.moves, reviewIndex - 1, idx => { clearInterval(reviewPlayTimer); reviewPlayTimer = null; reviewIndex = idx + 1; applyReviewStep(true); }, reviewData.classes));
 }
 
 function renderLearnPanel(t, s, b) {
@@ -800,7 +956,7 @@ function renderAnalysisPanel(t, s, b) {
   }
   const fi = document.createElement("input"); fi.className = "input"; fi.value = toFEN(state); b.appendChild(fi);
   const r = document.createElement("div"); r.className = "row";
-  const ld = document.createElement("button"); ld.className = "btn btn-sm"; ld.textContent = "Load FEN"; ld.onclick = () => { try { state = parseFEN(fi.value.trim()); analysisTopLines = getBestMoves(state, 2, 3); renderBoard(); renderPanel(); } catch (e) {} };
+  const ld = document.createElement("button"); ld.className = "btn btn-sm"; ld.textContent = "Load FEN"; ld.onclick = () => { try { state = parseFEN(fi.value.trim()); analysisTopLines = getBestMoves(state, 2, 3); renderBoard(); renderPanel(); } catch (e) { showToast("Invalid FEN"); } };
   const rs = document.createElement("button"); rs.className = "btn btn-sm"; rs.textContent = "Start Pos"; rs.onclick = () => { state = startState(); lastMove = null; analysisTopLines = getBestMoves(state, 2, 3); renderBoard(); renderPanel(); };
   r.append(ld, rs); b.appendChild(r);
 }
@@ -822,11 +978,21 @@ function renderSettingsPanel(t, s, b) {
   }
 }
 
-function buildMoves(moves, activeIdx, onClick = null) {
+function buildMoves(moves, activeIdx, onClick = null, classes = null) {
   const bx = document.createElement("div"); bx.className = "move-list";
   for (let i = 0; i < moves.length; i += 2) {
     const r = document.createElement("div"); r.className = "move-row"; r.innerHTML = `<span class="move-num">${i / 2 + 1}.</span>`;
-    const mk = idx => { const c = document.createElement("span"); c.className = `move-cell ${idx === activeIdx ? "active" : ""}`; c.textContent = moves[idx] ? moves[idx].san : ""; if (onClick && moves[idx]) c.onclick = () => onClick(idx); return c; };
+    const mk = idx => {
+      const c = document.createElement("span");
+      c.className = `move-cell ${idx === activeIdx ? "active" : ""}`;
+      const mv = moves[idx];
+      if (mv) {
+        const dot = (classes && classes[idx]) ? `<span class="move-dot" style="background:${CLASS_INFO[classes[idx].cls].color}"></span>` : "";
+        c.innerHTML = `<span>${mv.san}</span>${dot}`;
+        if (onClick) c.onclick = () => onClick(idx);
+      }
+      return c;
+    };
     r.append(mk(i), mk(i + 1)); bx.appendChild(r);
   }
   return bx;
