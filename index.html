@@ -112,8 +112,8 @@
 <script src="engine.js"></script>
 <script>
 /* =====================================================================
-   BETTERCHESS — APP CONTROLLER (Premoves, MultiPV 3, Retry Mistake,
-   Follow-Up Line Playback & Puzzle CSV/JSON Dataset Import)
+   BETTERCHESS — APP CONTROLLER (Coach Portraits, Premoves, MultiPV 3,
+   Retry Mistake, Follow-Up Line Playback & Puzzle Dataset Import)
    ===================================================================== */
 const defaultSettings = {
   theme: "classic",
@@ -156,7 +156,7 @@ let state = startState();
 let moveLog = [];
 let selectedSq = null;
 let legalForSelected = [];
-let premove = null; // { from, to }
+let premove = null;
 let rightMarks = new Set();
 let arrows = [];
 let lastMove = null;
@@ -439,7 +439,6 @@ function onSquarePointerDown(e) {
   const idx = Number(e.currentTarget.dataset.idx), p = state.board[idx];
   rightMarks.clear();
 
-  // Clicking destination during premove queue
   if (appView === "play" && gameActive && gameMode !== "local" && state.turn !== userSide) {
     if (selectedSq !== null && selectedSq !== idx) {
       premove = { from: selectedSq, to: idx };
@@ -514,7 +513,6 @@ function attemptMove(m, anim) {
 }
 
 function executeMove(m, anim = true, emitOnline = true) {
-  // Retry Mistake in Game Review
   if (appView === "review" && retryActive && reviewData && reviewIndex > 0) {
     const inf = reviewData.classes[reviewIndex - 1];
     const uci = idxToSq(m.from) + idxToSq(m.to);
@@ -530,7 +528,6 @@ function executeMove(m, anim = true, emitOnline = true) {
     return;
   }
 
-  // Puzzles
   if (appView === "puzzles") {
     const pz = PUZZLES[puzzleIdx % PUZZLES.length];
     if (idxToSq(m.from) === pz.from && idxToSq(m.to) === pz.to) {
@@ -562,7 +559,6 @@ function executeMove(m, anim = true, emitOnline = true) {
     return;
   }
 
-  // Learn Practice
   if (appView === "learn" && activeLesson && lessonMode === "practice") {
     const exp = activeLesson.steps[lessonStep];
     if (idxToSq(m.from) !== exp.from || idxToSq(m.to) !== exp.to) {
@@ -593,7 +589,6 @@ function executeMove(m, anim = true, emitOnline = true) {
     }
     renderPanel();
     if (!checkGameOver()) {
-      // Auto-execute queued premove if it's now the user's turn
       if (premove && state.turn === userSide) {
         const pm = premove; premove = null;
         const match = genLegalMoves(state).find(x => x.from === pm.from && x.to === pm.to);
@@ -729,8 +724,10 @@ function updatePlayersUI() {
   document.getElementById("bot-elo").textContent = bc === userSide ? userElo : opp.elo;
 
   const ta = document.getElementById("top-avatar"), ba = document.getElementById("bot-avatar");
-  if (tc !== userSide && gameMode === "bot") ta.innerHTML = selectedBot.svg; else ta.innerHTML = tc === userSide ? "Y" : "O";
-  if (bc !== userSide && gameMode === "bot") ba.innerHTML = selectedBot.svg; else ba.innerHTML = bc === userSide ? "Y" : "O";
+  if (tc !== userSide && (gameMode === "bot" || gameMode === "coach") && opp.svg) ta.innerHTML = opp.svg;
+  else ta.innerHTML = tc === userSide ? "Y" : "O";
+  if (bc !== userSide && (gameMode === "bot" || gameMode === "coach") && opp.svg) ba.innerHTML = opp.svg;
+  else ba.innerHTML = bc === userSide ? "Y" : "O";
 
   const mat = getMaterialSummary(state);
   const topCap = tc === "w" ? mat.wCap : mat.bCap;
@@ -862,6 +859,7 @@ function switchView(v) {
     state = startState();
     lastMove = null;
     flipped = userSide === "b";
+    clocks = { w: timeControlSec, b: timeControlSec };
     playSubView = "hub";
   } else if (v === "analysis") {
     refreshAnalysisLines();
@@ -969,10 +967,18 @@ function renderPlayPanel(t, s, b) {
       }
       b.appendChild(grid);
     } else if (gameMode === "coach") {
-      const cd = document.createElement("div");
-      cd.innerHTML = `<label class="field-label">Select Coach</label><select class="input" id="sc">${COACHES.map(c => `<option value="${c.id}" ${c.id === settings.coachId ? "selected" : ""}>${c.name} (${c.elo})</option>`).join("")}</select>`;
-      cd.querySelector("#sc").onchange = e => { settings.coachId = e.target.value; saveSettings(); updatePlayersUI(); };
-      b.appendChild(cd);
+      const activeCoach = COACHES.find(c => c.id === settings.coachId) || COACHES[0];
+      const lbl = document.createElement("label"); lbl.className = "field-label";
+      lbl.textContent = `${activeCoach.name} (${activeCoach.elo})`;
+      b.appendChild(lbl);
+      const grid = document.createElement("div"); grid.className = "bot-grid";
+      for (const co of COACHES) {
+        const c = document.createElement("div"); c.className = `bot-card ${co.id === settings.coachId ? "active" : ""}`;
+        c.innerHTML = `${co.svg}<div class="bot-card-name">${co.name}</div><div class="bot-card-elo">${co.elo}</div>`;
+        c.onclick = () => { settings.coachId = co.id; saveSettings(); renderPanel(); updatePlayersUI(); };
+        grid.appendChild(c);
+      }
+      b.appendChild(grid);
     } else if (gameMode === "online") {
       const ob = document.createElement("div"); ob.className = "online-box";
       ob.innerHTML = `<div style="font-size:12px;color:var(--text-muted);">${onlineStatus}</div>
@@ -1010,7 +1016,7 @@ function renderPlayPanel(t, s, b) {
   if (gameMode === "coach") {
     const c = COACHES.find(x => x.id === settings.coachId) || COACHES[0];
     const cb = document.createElement("div"); cb.className = "coach-box";
-    cb.innerHTML = `<div class="coach-portrait" style="background:${c.color}">${c.initials}</div><div><div class="coach-name">${c.name}</div><div class="coach-msg">${lastCoachReply || "Play your best move!"}</div></div>`;
+    cb.innerHTML = `<div class="coach-portrait" style="padding:0;overflow:hidden;">${c.svg}</div><div><div class="coach-name">${c.name}</div><div class="coach-msg">${lastCoachReply || "Play your best move!"}</div></div>`;
     b.appendChild(cb);
   }
   b.appendChild(buildMoves(moveLog, -1));
@@ -1081,11 +1087,10 @@ function renderReviewPanel(t, s, b) {
 
   const inf = reviewIndex > 0 ? reviewData.classes[reviewIndex - 1] : null, ci = inf ? CLASS_INFO[inf.cls] : null;
   const cb = document.createElement("div"); cb.className = "coach-box";
-  cb.innerHTML = `<div class="coach-portrait" style="background:${c.color}">${c.initials}</div><div><div class="coach-name">${c.name} ${ci ? `<span class="class-pill" style="background:${ci.color}">${ci.label}</span>` : ""}</div>
+  cb.innerHTML = `<div class="coach-portrait" style="padding:0;overflow:hidden;">${c.svg}</div><div><div class="coach-name">${c.name} ${ci ? `<span class="class-pill" style="background:${ci.color}">${ci.label}</span>` : ""}</div>
     <div class="coach-msg">${retryActive ? "Try playing the better move on the board!" : (inf ? inf.note + (inf.bestSan && inf.cls !== "best" && inf.cls !== "book" ? ` Best was ${inf.bestSan}.` : "") : "Use arrows or Play to review move by move.")}</div></div>`;
   b.appendChild(cb);
 
-  // Retry Mistake + Follow-Up Line controls
   if (inf && (inf.cls === "inaccuracy" || inf.cls === "mistake" || inf.cls === "blunder")) {
     const actRow = document.createElement("div");
     actRow.className = "row";
