@@ -49,7 +49,7 @@
 
   /* Layout Metrics */
   --sidebar-w: 228px;
-  --board-size: min(600px, calc(100vh - 150px), 84vw);
+  --board-size: min(560px, calc(100vh - 170px), 84vw);
   --radius-sm: 6px;
   --radius: 10px;
   --radius-lg: 14px;
@@ -227,7 +227,7 @@ input:focus-visible {
   display: flex;
   justify-content: center;
   align-items: flex-start;
-  padding: 20px 24px;
+  padding: 18px 24px;
   gap: 24px;
   min-width: 0;
 }
@@ -236,7 +236,7 @@ input:focus-visible {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   flex-shrink: 0;
 }
 
@@ -247,8 +247,8 @@ input:focus-visible {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 4px 2px;
-  min-height: 48px;
+  padding: 3px 2px;
+  min-height: 46px;
 }
 
 .player-info {
@@ -259,8 +259,8 @@ input:focus-visible {
 }
 
 .avatar {
-  width: 40px;
-  height: 40px;
+  width: 38px;
+  height: 38px;
   border-radius: 8px;
   overflow: hidden;
   display: flex;
@@ -317,14 +317,14 @@ input:focus-visible {
 .clock {
   background: var(--bg-sidebar);
   border: 1px solid var(--border);
-  padding: 7px 14px;
+  padding: 6px 13px;
   border-radius: 7px;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 20px;
+  font-size: 19px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   color: var(--text-muted);
-  min-width: 88px;
+  min-width: 86px;
   text-align: center;
   transition: background 0.18s, color 0.18s, border-color 0.18s;
 }
@@ -560,8 +560,8 @@ input:focus-visible {
   border-radius: var(--radius-lg);
   display: flex;
   flex-direction: column;
-  height: calc(var(--board-size) + 112px);
-  max-height: 760px;
+  height: calc(var(--board-size) + 104px);
+  max-height: 700px;
   overflow: hidden;
   box-shadow: var(--shadow-lg);
 }
@@ -585,6 +585,76 @@ input:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+/* Action Cards (Chess.com-style Play Hub) */
+.action-card-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.action-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-strong);
+  border-radius: 11px;
+  padding: 15px 16px;
+  cursor: pointer;
+  text-align: left;
+  width: 100%;
+  transition: background 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
+}
+
+.action-card:hover {
+  background: var(--bg-card-hover);
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+
+.action-card-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 9px;
+  background: var(--bg-sidebar);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+}
+
+.action-card-title {
+  font-size: 15px;
+  font-weight: 800;
+  color: #fff;
+}
+
+.action-card-sub {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0 0 4px 0;
+  align-self: flex-start;
+}
+
+.back-link:hover {
+  color: #fff;
 }
 
 /* Buttons & Inputs */
@@ -996,81 +1066,4 @@ select.input:focus, input.input:focus, textarea.input:focus {
   .side-panel { width: 100%; max-width: var(--board-size); height: auto; max-height: none; }
   .eval-bar { height: var(--board-size); }
   .toast { bottom: 82px; }
-}
-/* Fix bottom player bar clipping on standard laptop screens */
-:root {
-  --board-size: min(560px, calc(100vh - 170px), 84vw);
-}
-
-.side-panel {
-  height: calc(var(--board-size) + 108px);
-  max-height: 700px;
-}
-
-/* Chess.com-style Action Cards on the Play Hub */
-.action-card-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.action-card {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  background: var(--bg-card);
-  border: 1px solid var(--border-strong);
-  border-radius: 10px;
-  padding: 14px 16px;
-  cursor: pointer;
-  text-align: left;
-  width: 100%;
-  transition: background 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
-}
-
-.action-card:hover {
-  background: var(--bg-card-hover);
-  border-color: var(--accent);
-  transform: translateY(-1px);
-}
-
-.action-card-icon {
-  width: 40px;
-  height: 40px;
-  border-radius: 8px;
-  background: var(--bg-sidebar);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 20px;
-  flex-shrink: 0;
-}
-
-.action-card-title {
-  font-size: 15px;
-  font-weight: 800;
-  color: #fff;
-}
-
-.action-card-sub {
-  font-size: 12px;
-  color: var(--text-muted);
-  margin-top: 2px;
-}
-
-.back-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  background: transparent;
-  border: none;
-  color: var(--text-muted);
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-  padding: 0 0 6px 0;
-}
-
-.back-link:hover {
-  color: #fff;
 }
