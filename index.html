@@ -112,7 +112,8 @@
 <script src="engine.js"></script>
 <script>
 /* =====================================================================
-   BETTERCHESS — APP CONTROLLER
+   BETTERCHESS — APP CONTROLLER (Premoves, MultiPV 3, Retry Mistake,
+   Follow-Up Line Playback & Puzzle CSV/JSON Dataset Import)
    ===================================================================== */
 const defaultSettings = {
   theme: "classic",
@@ -141,9 +142,9 @@ function showToast(msg) {
 }
 
 let appView = "play";
-let playSubView = "hub"; // hub | setup
+let playSubView = "hub";
 let gameActive = false;
-let gameMode = "bot"; // bot | coach | online | local
+let gameMode = "bot";
 let selectedBot = BOTS[6];
 let userSide = "w";
 let timeControlSec = 600;
@@ -155,6 +156,7 @@ let state = startState();
 let moveLog = [];
 let selectedSq = null;
 let legalForSelected = [];
+let premove = null; // { from, to }
 let rightMarks = new Set();
 let arrows = [];
 let lastMove = null;
@@ -165,18 +167,20 @@ let lastCoachReply = null;
 // Online P2P (PeerJS)
 let peer = null, conn = null, onlineRoomCode = "", onlineStatus = "Not connected";
 
-// Review / Learn / Puzzles / Analysis
-let reviewData = null, reviewIndex = 0, reviewPlayTimer = null, reviewRunning = false;
+// Review / Retry Mistake / Follow-Up Line
+let reviewData = null;
+let reviewIndex = 0;
+let reviewPlayTimer = null;
+let reviewRunning = false;
+let retryActive = false;
+let followUpSteps = null;
+let followUpIdx = 0;
+
+// Learn / Puzzles / Analysis
 let learnCat = "openings", activeLesson = null, lessonStep = 0, lessonMode = "learn";
 let analysisTopLines = [];
-
-let puzzleIdx = 0;
-let puzzleSolved = 0;
-let puzzleStreak = 0;
-let rushActive = false;
-let rushTime = 180;
-let rushTimer = null;
-let rushStrikes = 0;
+let puzzleIdx = 0, puzzleSolved = 0, puzzleStreak = 0;
+let rushActive = false, rushTime = 180, rushTimer = null, rushStrikes = 0;
 
 /* Audio */
 let audioCtx = null;
@@ -203,7 +207,7 @@ function playSnd(type) {
   } catch (e) {}
 }
 
-/* Crisp Sculpted CDN Piece Sets (Lichess Open-Source SVGs) */
+/* Crisp Sculpted CDN Piece Sets */
 function pieceSVG(color, type) {
   const c = color === "w" ? "w" : "b";
   const t = type.toUpperCase();
@@ -218,6 +222,69 @@ function pieceSVG(color, type) {
   const folder = setMap[settings.pieceStyle] || "cburnett";
   const url = `https://cdn.jsdelivr.net/gh/lichess-org/lila@master/public/piece/${folder}/${c}${t}.svg`;
   return `<img src="${url}" alt="${c}${t}" draggable="false" />`;
+}
+
+/* Dataset Importer (Lichess CSV or JSON puzzles) */
+function importPuzzleDataset(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const text = String(e.target.result || "").trim();
+    let added = 0;
+    try {
+      if (file.name.toLowerCase().endsWith(".json")) {
+        const arr = JSON.parse(text);
+        if (Array.isArray(arr)) {
+          for (const item of arr) {
+            if (item.fen && item.from && item.to) {
+              PUZZLES.push({
+                id: item.id || ("imp_" + Date.now() + "_" + added),
+                rating: Number(item.rating) || 1200,
+                title: item.title || "Imported Puzzle",
+                fen: item.fen,
+                from: item.from,
+                to: item.to,
+                hint: item.hint || "Find the strongest tactical move."
+              });
+              added++;
+            }
+          }
+        }
+      } else {
+        const lines = text.split(/\r?\n/);
+        for (const line of lines) {
+          const cols = line.split(",");
+          if (cols.length < 4 || cols[0] === "PuzzleId") continue;
+          const fen = cols[1].trim();
+          const moves = cols[2].trim().split(/\s+/);
+          const rating = Number(cols[3]) || 1200;
+          if (!fen.includes("/") || moves.length < 1) continue;
+          const sol = moves.length >= 2 ? moves[1] : moves[0];
+          PUZZLES.push({
+            id: cols[0].trim(),
+            rating,
+            title: `Lichess #${cols[0].trim()}`,
+            fen,
+            from: sol.slice(0, 2),
+            to: sol.slice(2, 4),
+            hint: `Look closely at ${sol.slice(0, 2)}!`
+          });
+          added++;
+          if (added >= 500) break;
+        }
+      }
+      if (added > 0) {
+        showToast(`Imported ${added} puzzles!`);
+        puzzleIdx = PUZZLES.length - added;
+        loadPuzzle(puzzleIdx);
+      } else {
+        showToast("No valid puzzles found in file.");
+      }
+    } catch (err) {
+      showToast("Could not parse dataset file.");
+    }
+  };
+  reader.readAsText(file);
 }
 
 /* Online P2P */
@@ -292,7 +359,7 @@ function animatePieceSlide(fromIdx, toIdx, piece) {
   const tEl = boardEl.querySelector(`.sq[data-idx="${toIdx}"] .piece-el`);
   if (tEl) tEl.style.opacity = "0";
   requestAnimationFrame(() => { ghost.style.transform = `translate3d(${r2.left - r1.left}px, ${r2.top - r1.top}px, 0)`; });
-  setTimeout(() => { ghost.remove(); if (tEl) tEl.style.opacity = "1"; }, 270);
+  setTimeout(() => { ghost.remove(); if (tEl) tEl.style.opacity = "1"; }, 260);
 }
 
 function renderBoard(badgeObj = null) {
@@ -310,6 +377,7 @@ function renderBoard(badgeObj = null) {
     sq.dataset.idx = idx;
     if (lastMove && (lastMove.from === idx || lastMove.to === idx)) sq.classList.add("last-move");
     if (selectedSq === idx) sq.classList.add("selected");
+    if (premove && (premove.from === idx || premove.to === idx)) sq.classList.add("premove");
     if (idx === wChk || idx === bChk) sq.classList.add("in-check");
     if (rightMarks.has(idx)) sq.classList.add("rm-mark");
 
@@ -323,7 +391,12 @@ function renderBoard(badgeObj = null) {
     if (badgeObj && badgeObj.sq === idx) { const b = document.createElement("div"); b.className = "badge-el"; b.style.background = badgeObj.color; b.textContent = badgeObj.sym; sq.appendChild(b); }
 
     sq.addEventListener("pointerdown", onSquarePointerDown);
-    sq.addEventListener("contextmenu", e => { e.preventDefault(); rightMarks.has(idx) ? rightMarks.delete(idx) : rightMarks.add(idx); renderBoard(badgeObj); });
+    sq.addEventListener("contextmenu", e => {
+      e.preventDefault();
+      if (premove) { premove = null; showToast("Premove cleared"); renderBoard(badgeObj); return; }
+      rightMarks.has(idx) ? rightMarks.delete(idx) : rightMarks.add(idx);
+      renderBoard(badgeObj);
+    });
     boardEl.insertBefore(sq, arrowLayer);
   }
   renderArrows();
@@ -349,14 +422,15 @@ function renderArrows() {
   }
 }
 
-/* Input Handling */
+/* Input Handling + Premove Support + Retry Mistake */
 let dragState = null;
-function canMove(p) {
+function canSelectPiece(p) {
   if (!p) return false;
-  if (appView === "play") return gameActive && (gameMode === "local" ? p.color === state.turn : p.color === userSide && state.turn === userSide);
+  if (appView === "play") return gameActive && (gameMode === "local" ? p.color === state.turn : p.color === userSide);
   if (appView === "analysis") return p.color === state.turn;
   if (appView === "learn" && activeLesson) return p.color === state.turn;
   if (appView === "puzzles") return p.color === state.turn;
+  if (appView === "review" && retryActive) return p.color === state.turn;
   return false;
 }
 
@@ -364,11 +438,31 @@ function onSquarePointerDown(e) {
   if (e.button === 2) return;
   const idx = Number(e.currentTarget.dataset.idx), p = state.board[idx];
   rightMarks.clear();
+
+  // Clicking destination during premove queue
+  if (appView === "play" && gameActive && gameMode !== "local" && state.turn !== userSide) {
+    if (selectedSq !== null && selectedSq !== idx) {
+      premove = { from: selectedSq, to: idx };
+      selectedSq = null; legalForSelected = [];
+      showToast(`Premove queued: ${idxToSq(premove.from)}→${idxToSq(premove.to)}`);
+      renderBoard();
+      return;
+    }
+    if (p && p.color === userSide) {
+      selectedSq = idx; legalForSelected = [];
+      renderBoard();
+      return;
+    }
+    selectedSq = null; legalForSelected = [];
+    renderBoard();
+    return;
+  }
+
   if (selectedSq !== null) {
     const m = legalForSelected.find(x => x.to === idx);
     if (m) { selectedSq = null; legalForSelected = []; attemptMove(m, true); return; }
   }
-  if (!canMove(p)) { selectedSq = null; legalForSelected = []; renderBoard(); return; }
+  if (!canSelectPiece(p)) { selectedSq = null; legalForSelected = []; renderBoard(); return; }
   selectedSq = idx;
   legalForSelected = genLegalMoves(state).filter(x => x.from === idx);
   renderBoard();
@@ -395,8 +489,10 @@ function onDragEnd(e) {
   dragState = null;
   if (target) {
     const to = Number(target.dataset.idx);
-    const m = legalForSelected.find(x => x.to === to);
-    if (to !== from && m) { selectedSq = null; legalForSelected = []; attemptMove(m, false); }
+    if (to !== from) {
+      const m = legalForSelected.find(x => x.to === to);
+      if (m) { selectedSq = null; legalForSelected = []; attemptMove(m, false); }
+    }
   }
 }
 
@@ -418,6 +514,23 @@ function attemptMove(m, anim) {
 }
 
 function executeMove(m, anim = true, emitOnline = true) {
+  // Retry Mistake in Game Review
+  if (appView === "review" && retryActive && reviewData && reviewIndex > 0) {
+    const inf = reviewData.classes[reviewIndex - 1];
+    const uci = idxToSq(m.from) + idxToSq(m.to);
+    if (typeof isRetryCorrect === "function" && isRetryCorrect(uci, inf.bestFrom, inf.bestTo)) {
+      retryActive = false;
+      playSnd("success");
+      showToast(`Nice find! ${inf.bestSan} was best.`);
+      applyReviewStep(true);
+    } else {
+      showToast("Not the best move — try again!");
+      renderBoard();
+    }
+    return;
+  }
+
+  // Puzzles
   if (appView === "puzzles") {
     const pz = PUZZLES[puzzleIdx % PUZZLES.length];
     if (idxToSq(m.from) === pz.from && idxToSq(m.to) === pz.to) {
@@ -435,7 +548,7 @@ function executeMove(m, anim = true, emitOnline = true) {
           puzzleIdx = (puzzleIdx + 1) % PUZZLES.length;
           loadPuzzle(puzzleIdx);
         }
-      }, 850);
+      }, 800);
     } else {
       puzzleStreak = 0;
       if (rushActive) {
@@ -449,6 +562,7 @@ function executeMove(m, anim = true, emitOnline = true) {
     return;
   }
 
+  // Learn Practice
   if (appView === "learn" && activeLesson && lessonMode === "practice") {
     const exp = activeLesson.steps[lessonStep];
     if (idxToSq(m.from) !== exp.from || idxToSq(m.to) !== exp.to) {
@@ -478,23 +592,32 @@ function executeMove(m, anim = true, emitOnline = true) {
       lastCoachReply = c.good;
     }
     renderPanel();
-    if (!checkGameOver() && (gameMode === "bot" || gameMode === "coach") && state.turn !== userSide) {
-      clearTimeout(botTimer);
-      botTimer = setTimeout(() => {
-        if (!gameActive || appView !== "play") return;
-        const top = getBestMoves(state, gameMode === "coach" ? 2 : selectedBot.depth, 4);
-        if (!top.length) return;
-        let pick = top[0].move;
-        if (gameMode === "bot" && selectedBot.noise > 0 && top.length > 1 && Math.random() < Math.min(0.72, selectedBot.noise / 400)) {
-          pick = top[Math.floor(Math.random() * Math.min(top.length, 3))].move;
+    if (!checkGameOver()) {
+      // Auto-execute queued premove if it's now the user's turn
+      if (premove && state.turn === userSide) {
+        const pm = premove; premove = null;
+        const match = genLegalMoves(state).find(x => x.from === pm.from && x.to === pm.to);
+        if (match) {
+          setTimeout(() => executeMove(match, true, true), 40);
+          return;
         }
-        executeMove(pick, true, false);
-      }, 420);
+      }
+      if ((gameMode === "bot" || gameMode === "coach") && state.turn !== userSide) {
+        clearTimeout(botTimer);
+        botTimer = setTimeout(() => {
+          if (!gameActive || appView !== "play") return;
+          const top = getBestMoves(state, gameMode === "coach" ? 2 : selectedBot.depth, 4);
+          if (!top.length) return;
+          let pick = top[0].move;
+          if (gameMode === "bot" && selectedBot.noise > 0 && top.length > 1 && Math.random() < Math.min(0.72, selectedBot.noise / 400)) {
+            pick = top[Math.floor(Math.random() * Math.min(top.length, 3))].move;
+          }
+          executeMove(pick, true, false);
+        }, 380);
+      }
     }
   } else if (appView === "analysis") {
-    analysisTopLines = getBestMoves(state, 2, 3);
-    arrows = analysisTopLines[0] ? [{ from: analysisTopLines[0].move.from, to: analysisTopLines[0].move.to, color: "blue" }] : [];
-    renderArrows(); renderPanel();
+    refreshAnalysisLines();
   } else if (appView === "learn" && activeLesson) {
     lessonStep++; renderPanel();
     if (lessonStep < activeLesson.steps.length && lessonMode === "practice") {
@@ -505,6 +628,22 @@ function executeMove(m, anim = true, emitOnline = true) {
       }, 450);
     }
   }
+}
+
+async function refreshAnalysisLines() {
+  const sf = sfReady ? await evalWithSF(toFEN(state), 11) : null;
+  if (sf && sf.lines && sf.lines.length) {
+    analysisTopLines = sf.lines.map(l => {
+      const steps = pvToSteps(toFEN(state), l.pv);
+      return { san: steps[0] ? steps[0].san : l.pv[0], score: l.scoreCp, move: uciToMove(state, l.pv[0]), pvText: steps.map(x => x.san).join(" ") };
+    });
+  } else {
+    analysisTopLines = getBestMoves(state, 2, 3).map(l => ({ ...l, pvText: l.san }));
+  }
+  arrows = analysisTopLines[0] && analysisTopLines[0].move
+    ? [{ from: analysisTopLines[0].move.from, to: analysisTopLines[0].move.to, color: "blue" }] : [];
+  renderArrows();
+  renderPanel();
 }
 
 function checkGameOver() {
@@ -527,7 +666,7 @@ function checkGameOver() {
 }
 
 function finishGame(title, reason, result) {
-  gameActive = false; clearInterval(clockTimer); clearTimeout(botTimer);
+  gameActive = false; premove = null; clearInterval(clockTimer); clearTimeout(botTimer);
   const opp = gameMode === "coach" ? (COACHES.find(c => c.id === settings.coachId) || COACHES[0]) : gameMode === "bot" ? selectedBot : { name: gameMode === "online" ? "Online Friend" : "Local Player", elo: userElo };
   const rec = { id: Date.now(), date: new Date().toLocaleDateString(), title: `${userSide === "w" ? "You" : opp.name} vs ${userSide === "w" ? opp.name : "You"}`, result, reason, oppName: opp.name, oppElo: opp.elo, moves: [...moveLog], coachId: settings.coachId };
   gameHistory.unshift(rec); if (gameHistory.length > 40) gameHistory.pop(); saveHistory();
@@ -546,13 +685,13 @@ function finishGame(title, reason, result) {
 }
 
 function resetLobby() {
-  gameActive = false; playSubView = "hub"; clearInterval(clockTimer); clearTimeout(botTimer);
+  gameActive = false; premove = null; playSubView = "hub"; clearInterval(clockTimer); clearTimeout(botTimer);
   state = startState(); moveLog = []; lastMove = null; selectedSq = null; legalForSelected = []; arrows = []; lastCoachReply = null;
   clocks = { w: timeControlSec, b: timeControlSec }; switchView("play");
 }
 
 function startNewGame() {
-  state = startState(); moveLog = []; lastMove = null; selectedSq = null; legalForSelected = []; arrows = []; lastCoachReply = null;
+  state = startState(); moveLog = []; lastMove = null; selectedSq = null; legalForSelected = []; premove = null; arrows = []; lastCoachReply = null;
   flipped = userSide === "b"; clocks = { w: timeControlSec, b: timeControlSec }; gameActive = true;
   clearInterval(clockTimer);
   if (timeControlSec > 0) {
@@ -635,9 +774,10 @@ function startRush() {
   loadPuzzle(0);
 }
 
-/* Game Review */
+/* Game Review (with Follow-Up PV + Retry Mistake) */
 async function startReview(rec) {
   clearInterval(reviewPlayTimer); reviewPlayTimer = null;
+  retryActive = false; followUpSteps = null; followUpIdx = 0;
   appView = "review"; updateNavActive(); reviewRunning = true; reviewData = null; renderPanel();
   const coach = COACHES.find(c => c.id === (rec.coachId || settings.coachId)) || COACHES[0];
   const evals = [0], classes = [];
@@ -646,11 +786,11 @@ async function startReview(rec) {
 
   for (let i = 0; i < rec.moves.length; i++) {
     const mv = rec.moves[i], fB = mv.fenBefore || toFEN(st), kB = toFEN(st, true), ns = parseFEN(mv.fenAfter), kA = toFEN(ns, true);
-    let bestCp = 0, afterVal = 0, bestSan = "", bf = null, bt = null, gap = 0;
+    let bestCp = 0, afterVal = 0, bestSan = "", bf = null, bt = null, gap = 0, pv = [];
     const sfB = sfReady ? await evalWithSF(fB, 11) : null;
     const sfA = sfReady ? await evalWithSF(mv.fenAfter, 11) : null;
     if (sfB && sfA && sfB.bestMove) {
-      bestCp = sfB.scoreCp; afterVal = -sfA.scoreCp;
+      bestCp = sfB.scoreCp; afterVal = -sfA.scoreCp; pv = sfB.pv || [sfB.bestMove];
       bf = sqToIdx(sfB.bestMove.slice(0, 2)); bt = sqToIdx(sfB.bestMove.slice(2, 4));
       const lm = genLegalMoves(st).find(x => x.from === bf && x.to === bt);
       bestSan = lm ? toSAN(st, lm, applyRawMove(st, lm)) : sfB.bestMove;
@@ -658,6 +798,7 @@ async function startReview(rec) {
       const top = getBestMoves(st, 2, 2);
       bestCp = top[0] ? top[0].score : 0; bestSan = top[0] ? top[0].san : "";
       bf = top[0] ? top[0].move.from : null; bt = top[0] ? top[0].move.to : null;
+      pv = top[0] ? top[0].pv : [];
       afterVal = -negamax(ns, 2, -25000, 25000);
       gap = top[1] ? cpToWinPct(bestCp) - cpToWinPct(top[1].score) : 0;
     }
@@ -679,7 +820,8 @@ async function startReview(rec) {
     counts[cls]++;
     const motif = typeof detectTactic === "function" ? detectTactic(st, mv, ns, bestSan, drop) : "";
     const note = motif ? `${motif} ${coach[cls]}` : coach[cls];
-    classes.push({ cls, bestSan, bestFrom: bf, bestTo: bt, note });
+    const steps = pvToSteps(fB, pv);
+    classes.push({ cls, bestSan, bestFrom: bf, bestTo: bt, note, fenBefore: fB, followUp: steps });
     if (!isBook) { const a = moveAccFromDrop(drop); if (mv.color === "w") { wAcc += a; wN++; } else { bAcc += a; bN++; } }
     st = ns;
   }
@@ -693,6 +835,9 @@ async function startReview(rec) {
 }
 
 function applyReviewStep(anim = true) {
+  retryActive = false;
+  followUpSteps = null;
+  followUpIdx = 0;
   if (!reviewData) return;
   if (reviewIndex === 0) { state = startState(); lastMove = null; arrows = []; renderBoard(); }
   else {
@@ -709,6 +854,7 @@ function applyReviewStep(anim = true) {
 function updateNavActive() { document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.view === appView)); }
 function switchView(v) {
   clearInterval(reviewPlayTimer); reviewPlayTimer = null;
+  retryActive = false; followUpSteps = null;
   if (v !== "puzzles" && rushActive) stopRush();
   appView = v; updateNavActive(); selectedSq = null; legalForSelected = []; arrows = [];
 
@@ -718,8 +864,9 @@ function switchView(v) {
     flipped = userSide === "b";
     playSubView = "hub";
   } else if (v === "analysis") {
-    analysisTopLines = getBestMoves(state, 2, 3);
-    arrows = analysisTopLines[0] ? [{ from: analysisTopLines[0].move.from, to: analysisTopLines[0].move.to, color: "blue" }] : [];
+    refreshAnalysisLines();
+    renderBoard();
+    return;
   } else if (v === "learn" && !activeLesson) {
     activeLesson = LESSONS[learnCat][0];
     lessonStep = 0;
@@ -857,7 +1004,6 @@ function renderPlayPanel(t, s, b) {
     return;
   }
 
-  // Active Game Panel
   t.textContent = "Active Game";
   s.textContent = `${state.turn === "w" ? "White" : "Black"} to move`;
 
@@ -892,7 +1038,7 @@ function renderPuzzlesPanel(t, s, b) {
 
   const bx = document.createElement("div"); bx.className = "coach-box";
   bx.innerHTML = `<div><div class="coach-name">${pz.title} (${state.turn === "w" ? "White" : "Black"} to move)</div>
-    <div class="coach-msg">Find the winning move on the board!</div></div>`;
+    <div class="coach-msg">Find the winning move on the board! (${PUZZLES.length} total loaded)</div></div>`;
   b.appendChild(bx);
 
   const row = document.createElement("div"); row.className = "row";
@@ -907,6 +1053,18 @@ function renderPuzzlesPanel(t, s, b) {
   rb.textContent = rushActive ? "Stop Puzzle Rush" : "Start 3-Min Puzzle Rush";
   rb.onclick = () => { if (rushActive) stopRush(); else startRush(); };
   b.appendChild(rb);
+
+  const impLabel = document.createElement("label");
+  impLabel.className = "btn btn-sm";
+  impLabel.textContent = "Import Lichess CSV / JSON Puzzles";
+  impLabel.style.marginTop = "4px";
+  const fi = document.createElement("input");
+  fi.type = "file";
+  fi.accept = ".csv,.json";
+  fi.style.display = "none";
+  fi.onchange = e => importPuzzleDataset(e.target.files[0]);
+  impLabel.appendChild(fi);
+  b.appendChild(impLabel);
 }
 
 function renderReviewPanel(t, s, b) {
@@ -924,8 +1082,53 @@ function renderReviewPanel(t, s, b) {
   const inf = reviewIndex > 0 ? reviewData.classes[reviewIndex - 1] : null, ci = inf ? CLASS_INFO[inf.cls] : null;
   const cb = document.createElement("div"); cb.className = "coach-box";
   cb.innerHTML = `<div class="coach-portrait" style="background:${c.color}">${c.initials}</div><div><div class="coach-name">${c.name} ${ci ? `<span class="class-pill" style="background:${ci.color}">${ci.label}</span>` : ""}</div>
-    <div class="coach-msg">${inf ? inf.note + (inf.bestSan && inf.cls !== "best" && inf.cls !== "book" ? ` Best was ${inf.bestSan}.` : "") : "Use arrows or Play to review move by move."}</div></div>`;
+    <div class="coach-msg">${retryActive ? "Try playing the better move on the board!" : (inf ? inf.note + (inf.bestSan && inf.cls !== "best" && inf.cls !== "book" ? ` Best was ${inf.bestSan}.` : "") : "Use arrows or Play to review move by move.")}</div></div>`;
   b.appendChild(cb);
+
+  // Retry Mistake + Follow-Up Line controls
+  if (inf && (inf.cls === "inaccuracy" || inf.cls === "mistake" || inf.cls === "blunder")) {
+    const actRow = document.createElement("div");
+    actRow.className = "row";
+    const retryBtn = document.createElement("button");
+    retryBtn.className = retryActive ? "btn btn-sm" : "btn btn-primary btn-sm";
+    retryBtn.textContent = retryActive ? "Cancel Retry" : "Retry Mistake";
+    retryBtn.onclick = () => {
+      if (retryActive) { retryActive = false; applyReviewStep(false); }
+      else {
+        retryActive = true;
+        followUpSteps = null;
+        state = parseFEN(inf.fenBefore);
+        lastMove = null;
+        arrows = [];
+        renderBoard();
+        renderPanel();
+      }
+    };
+    actRow.appendChild(retryBtn);
+
+    if (inf.followUp && inf.followUp.length > 0) {
+      const fuBtn = document.createElement("button");
+      fuBtn.className = "btn btn-sm";
+      fuBtn.textContent = followUpSteps ? "Follow-Up →" : "Show Follow-Up";
+      fuBtn.onclick = () => {
+        retryActive = false;
+        if (!followUpSteps) { followUpSteps = inf.followUp; followUpIdx = 0; }
+        if (followUpIdx < followUpSteps.length) {
+          const stp = followUpSteps[followUpIdx];
+          state = parseFEN(stp.fenAfter);
+          lastMove = { from: sqToIdx(stp.from), to: sqToIdx(stp.to) };
+          arrows = [];
+          followUpIdx++;
+          renderBoard();
+          renderPanel();
+        } else {
+          applyReviewStep(false);
+        }
+      };
+      actRow.appendChild(fuBtn);
+    }
+    b.appendChild(actRow);
+  }
 
   const st = document.createElement("div"); st.className = "review-stats";
   st.innerHTML = `<div class="stat-card"><div class="stat-val">${reviewData.whiteAcc}%</div><div class="stat-lbl">White • Elo ${reviewData.whiteElo}</div></div>
@@ -1009,16 +1212,18 @@ function renderHistoryPanel(t, s, b) {
 }
 
 function renderAnalysisPanel(t, s, b) {
-  t.textContent = "Analysis Board"; s.textContent = formatEval(evalPos(state));
+  t.textContent = "Analysis Board";
+  s.textContent = formatEval(analysisTopLines[0] ? analysisTopLines[0].score : evalPos(state));
   for (const l of analysisTopLines) {
     const d = document.createElement("div"); d.className = "stat-card"; d.style.textAlign = "left";
-    d.innerHTML = `<b>${l.san}</b><span style="color:var(--accent);float:right;">${formatEval(state.turn === "w" ? l.score : -l.score)}</span>`;
+    d.innerHTML = `<div><b>${l.san}</b><span style="color:var(--accent);float:right;">${formatEval(state.turn === "w" ? l.score : -l.score)}</span></div>
+      <div style="font-size:11px;color:var(--text-muted);margin-top:3px;">${l.pvText || ""}</div>`;
     b.appendChild(d);
   }
   const fi = document.createElement("input"); fi.className = "input"; fi.value = toFEN(state); b.appendChild(fi);
   const r = document.createElement("div"); r.className = "row";
-  const ld = document.createElement("button"); ld.className = "btn btn-sm"; ld.textContent = "Load FEN"; ld.onclick = () => { try { state = parseFEN(fi.value.trim()); analysisTopLines = getBestMoves(state, 2, 3); renderBoard(); renderPanel(); } catch (e) { showToast("Invalid FEN"); } };
-  const rs = document.createElement("button"); rs.className = "btn btn-sm"; rs.textContent = "Start Pos"; rs.onclick = () => { state = startState(); lastMove = null; analysisTopLines = getBestMoves(state, 2, 3); renderBoard(); renderPanel(); };
+  const ld = document.createElement("button"); ld.className = "btn btn-sm"; ld.textContent = "Load FEN"; ld.onclick = () => { try { state = parseFEN(fi.value.trim()); refreshAnalysisLines(); renderBoard(); } catch (e) { showToast("Invalid FEN"); } };
+  const rs = document.createElement("button"); rs.className = "btn btn-sm"; rs.textContent = "Start Pos"; rs.onclick = () => { state = startState(); lastMove = null; refreshAnalysisLines(); renderBoard(); };
   r.append(ld, rs); b.appendChild(r);
 }
 
