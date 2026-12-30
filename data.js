@@ -1,46 +1,81 @@
 /* =====================================================================
    BETTERCHESS — DATA.JS
-   Cartoon Bots, Coaches, Themes, Piece Styles, Opening Book,
-   Learn Curriculum & Tactical Puzzles
+   Upgraded Stylized Bot & Coach Portraits, Themes, Piece Styles,
+   Opening Book, Learn Curriculum & Tactical Puzzles
    ===================================================================== */
 
 function makeBotAvatar(bg, skin, hair, accent, accessory = "none", mood = "smile") {
+  const uid = Math.random().toString(36).slice(2, 8);
   let acc = "";
   if (accessory === "glasses") {
-    acc = `<circle cx="24" cy="30" r="6.2" fill="rgba(255,255,255,0.12)" stroke="#151515" stroke-width="2.2"/>
-           <circle cx="40" cy="30" r="6.2" fill="rgba(255,255,255,0.12)" stroke="#151515" stroke-width="2.2"/>
-           <line x1="30.2" y1="30" x2="33.8" y2="30" stroke="#151515" stroke-width="2.2"/>`;
+    acc = `<g stroke="#1b1918" stroke-width="2.1" fill="rgba(255,255,255,0.16)">
+             <rect x="17.5" y="25.5" width="12.5" height="9" rx="3.5"/>
+             <rect x="34" y="25.5" width="12.5" height="9" rx="3.5"/>
+           </g>
+           <line x1="30" y1="29.5" x2="34" y2="29.5" stroke="#1b1918" stroke-width="2.1"/>
+           <line x1="19.5" y1="27.5" x2="23" y2="27.5" stroke="#fff" stroke-width="1.2" opacity="0.6" stroke-linecap="round"/>
+           <line x1="36" y1="27.5" x2="39.5" y2="27.5" stroke="#fff" stroke-width="1.2" opacity="0.6" stroke-linecap="round"/>`;
   } else if (accessory === "crown") {
-    acc = `<path d="M18 17l5-9 9 6 9-6 5 9z" fill="#f5c542" stroke="#8a6200" stroke-width="1.6"/>
-           <circle cx="32" cy="11" r="1.8" fill="#e05a5a"/>`;
+    acc = `<path d="M18 18l4.5-9.5L32 14.5l9.5-6L46 18z" fill="#f7cb45" stroke="#8a6200" stroke-width="1.5" stroke-linejoin="round"/>
+           <circle cx="32" cy="11.5" r="2" fill="#e05a5a"/>
+           <circle cx="22.5" cy="15.5" r="1.3" fill="#fff" opacity="0.8"/>
+           <circle cx="41.5" cy="15.5" r="1.3" fill="#fff" opacity="0.8"/>`;
   } else if (accessory === "hat") {
-    acc = `<rect x="13" y="13" width="38" height="6" rx="3" fill="${accent}"/>
-           <rect x="20" y="4" width="24" height="11" rx="3" fill="${accent}"/>`;
+    acc = `<path d="M14 17c0-1 3-2 18-2s18 1 18 2v2.5c0 1.5-3.5 2-18 2s-18-.5-18-2z" fill="${accent}" stroke="rgba(0,0,0,0.28)" stroke-width="1.2"/>
+           <path d="M20 15V8.5c0-3 5-5 12-5s12 2 12 5V15z" fill="${accent}" stroke="rgba(0,0,0,0.25)" stroke-width="1.2"/>
+           <rect x="20" y="12.2" width="24" height="3.2" fill="rgba(0,0,0,0.22)"/>`;
   } else if (accessory === "band") {
-    acc = `<rect x="15" y="16" width="34" height="5.5" rx="2.5" fill="${accent}"/>`;
+    acc = `<path d="M15.5 20.5c5-2.5 28-2.5 33 0v-4.2c-5-2.5-28-2.5-33 0z" fill="${accent}" stroke="rgba(0,0,0,0.25)" stroke-width="1"/>
+           <rect x="27" y="15.4" width="10" height="4" rx="1.5" fill="rgba(255,255,255,0.22)"/>`;
   } else if (accessory === "headphones") {
-    acc = `<path d="M14 31c0-11 8-18 18-18s18 7 18 18" fill="none" stroke="#1a1a1a" stroke-width="4"/>
-           <rect x="10" y="26" width="7" height="12" rx="3" fill="${accent}"/>
-           <rect x="47" y="26" width="7" height="12" rx="3" fill="${accent}"/>`;
+    acc = `<path d="M13 31c0-11.5 8.2-19.5 19-19.5s19 8 19 19.5" fill="none" stroke="#1b1a18" stroke-width="4.2" stroke-linecap="round"/>
+           <rect x="8.5" y="25" width="7.5" height="13.5" rx="3.5" fill="${accent}" stroke="#1b1a18" stroke-width="1.4"/>
+           <rect x="48" y="25" width="7.5" height="13.5" rx="3.5" fill="${accent}" stroke="#1b1a18" stroke-width="1.4"/>`;
   } else if (accessory === "bowtie") {
-    acc = `<path d="M24 47l8 4-8 4zM40 47l-8 4 8 4z" fill="#f3f1ee"/>
-           <circle cx="32" cy="51" r="2.2" fill="#e05a5a"/>`;
+    acc = `<path d="M24 47.5l8 4.2-8 4.2zM40 47.5l-8 4.2 8 4.2z" fill="#f3f1ee" stroke="rgba(0,0,0,0.2)" stroke-width="1"/>
+           <circle cx="32" cy="51.7" r="2.2" fill="#e05a5a"/>`;
   }
 
-  let mouth = `<path d="M25 38q7 5.5 14 0" fill="none" stroke="#4a2b20" stroke-width="2.2" stroke-linecap="round"/>`;
-  if (mood === "smirk") mouth = `<path d="M26 39q6 1 13-3" fill="none" stroke="#4a2b20" stroke-width="2.2" stroke-linecap="round"/>`;
-  if (mood === "serious") mouth = `<line x1="26" y1="39" x2="38" y2="39" stroke="#4a2b20" stroke-width="2.2" stroke-linecap="round"/>`;
-  if (mood === "grin") mouth = `<path d="M24 37q8 8 16 0z" fill="#fff" stroke="#4a2b20" stroke-width="1.6"/>`;
+  let brows = `<path d="M20.5 25.5q4-2 8-.5M35.5 25q4-1.5 8 .5" fill="none" stroke="${hair}" stroke-width="2" stroke-linecap="round"/>`;
+  if (mood === "serious") {
+    brows = `<path d="M20.5 24.5l8 2M43.5 24.5l-8 2" fill="none" stroke="${hair}" stroke-width="2.2" stroke-linecap="round"/>`;
+  } else if (mood === "smirk") {
+    brows = `<path d="M20.5 25.5q4-1.2 8-.2M35.5 24q4-2.2 8-.2" fill="none" stroke="${hair}" stroke-width="2" stroke-linecap="round"/>`;
+  }
+
+  let mouth = `<path d="M25.5 39q6.5 4.8 13 0" fill="none" stroke="#4a2b20" stroke-width="2.1" stroke-linecap="round"/>`;
+  if (mood === "smirk") mouth = `<path d="M26 39.5q6 .8 12.5-3.2" fill="none" stroke="#4a2b20" stroke-width="2.1" stroke-linecap="round"/>`;
+  if (mood === "serious") mouth = `<path d="M26.5 39.5q5.5-1.2 11 0" fill="none" stroke="#4a2b20" stroke-width="2.1" stroke-linecap="round"/>`;
+  if (mood === "grin") mouth = `<path d="M24 37.5q8 7.5 16 0z" fill="#fff" stroke="#4a2b20" stroke-width="1.5" stroke-linejoin="round"/>`;
 
   return `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
-    <rect width="64" height="64" rx="12" fill="${bg}"/>
-    <path d="M9 64c0-14 11-20 23-20s23 6 23 20z" fill="${accent}"/>
+    <defs>
+      <radialGradient id="g-${uid}" cx="35%" cy="22%" r="85%">
+        <stop offset="0%" stop-color="#ffffff" stop-opacity="0.24"/>
+        <stop offset="100%" stop-color="#000000" stop-opacity="0.28"/>
+      </radialGradient>
+      <linearGradient id="s-${uid}" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="${skin}"/>
+        <stop offset="100%" stop-color="rgba(0,0,0,0.08)"/>
+      </linearGradient>
+    </defs>
+    <rect width="64" height="64" rx="13" fill="${bg}"/>
+    <rect width="64" height="64" rx="13" fill="url(#g-${uid})"/>
+    <path d="M8 64c0-13.5 10.5-19.5 24-19.5S56 50.5 56 64z" fill="${accent}"/>
+    <path d="M25 45.5L32 54l7-8.5z" fill="rgba(255,255,255,0.22)"/>
+    <rect x="27" y="40" width="10" height="8" rx="3" fill="${skin}"/>
+    <circle cx="15.5" cy="31" r="3.4" fill="${skin}"/>
+    <circle cx="48.5" cy="31" r="3.4" fill="${skin}"/>
     <circle cx="32" cy="30" r="16.5" fill="${skin}"/>
-    <path d="M15.5 28c0-12.5 7-18.5 16.5-18.5s16.5 6 16.5 18.5c-3-6-9-9-16.5-9s-13.5 3-16.5 9z" fill="${hair}"/>
-    <circle cx="24.5" cy="30" r="2.4" fill="#181715"/>
-    <circle cx="39.5" cy="30" r="2.4" fill="#181715"/>
-    <circle cx="23.8" cy="29.2" r="0.8" fill="#fff"/>
-    <circle cx="38.8" cy="29.2" r="0.8" fill="#fff"/>
+    <ellipse cx="22.5" cy="35" rx="3.4" ry="1.8" fill="#e05a5a" opacity="0.2"/>
+    <ellipse cx="41.5" cy="35" rx="3.4" ry="1.8" fill="#e05a5a" opacity="0.2"/>
+    <path d="M15 28.5c0-12.5 7.2-19 17-19s17 6.5 17 19c-2.5-6.5-8.5-9.8-17-9.8s-14.5 3.3-17 9.8z" fill="${hair}"/>
+    <path d="M18 19c4-4 10-6 16-5.5" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="2" stroke-linecap="round"/>
+    ${brows}
+    <circle cx="24.5" cy="30.2" r="2.5" fill="#181715"/>
+    <circle cx="39.5" cy="30.2" r="2.5" fill="#181715"/>
+    <circle cx="23.7" cy="29.3" r="0.9" fill="#fff"/>
+    <circle cx="38.7" cy="29.3" r="0.9" fill="#fff"/>
     ${mouth}
     ${acc}
   </svg>`;
@@ -62,12 +97,12 @@ const THEMES = [
 ];
 
 const PIECE_STYLES = [
-  { id: "classic", name: "Classic" },
-  { id: "neo",     name: "Neo" },
-  { id: "bold",    name: "Bold" },
-  { id: "minimal", name: "Minimal" },
-  { id: "ivory",   name: "Ivory & Obsidian" },
-  { id: "gold",    name: "Tournament Gold" }
+  { id: "classic", name: "Cburnett (Classic)" },
+  { id: "neo",     name: "Merida (Tournament)" },
+  { id: "bold",    name: "Alpha (Bold)" },
+  { id: "minimal", name: "Staunty (Sculpted)" },
+  { id: "ivory",   name: "Maestro (Classic Wood)" },
+  { id: "gold",    name: "Fresca (Modern)" }
 ];
 
 const BOTS = [
@@ -107,6 +142,7 @@ const BOTS = [
 
 const COACHES = [
   { id: "gotham",     name: "GothamChess",      elo: 2400, color: "#b33939", initials: "GC",
+    svg: makeBotAvatar("#b33939", "#f4cfb4", "#2b1c14", "#232120", "glasses", "grin"),
     brilliant:  "OH MY GOODNESS, A SACRIFICE?! Absolute masterpiece!",
     great:      "Huge move! You found the only idea that keeps you winning here.",
     best:       "Clean, crisp, textbook chess. I approve.",
@@ -116,6 +152,7 @@ const COACHES = [
     mistake:    "No, no, no! You just let your opponent right back into the game.",
     blunder:    "WHOA—what did you just hang?! Check your pieces before moving!" },
   { id: "magnus",     name: "Magnus Carlsen",   elo: 2850, color: "#2c3e50", initials: "MC",
+    svg: makeBotAvatar("#2c3e50", "#f3d1b8", "#5a3c24", "#1b2836", "crown", "smirk"),
     brilliant:  "Very nice. Even I would pause to appreciate that calculation.",
     great:      "Strong move. You found the precise continuation.",
     best:       "That's the best move. Simple and effective.",
@@ -125,6 +162,7 @@ const COACHES = [
     mistake:    "That's a mistake—now you're giving away the advantage.",
     blunder:    "Ouch. That basically loses on the spot." },
   { id: "hikaru",     name: "Hikaru Nakamura",  elo: 2800, color: "#e05a5a", initials: "HN",
+    svg: makeBotAvatar("#8e2f2f", "#efd0b2", "#1a1715", "#e05a5a", "headphones", "grin"),
     brilliant:  "Literally insane move! Chat, are you seeing this?!",
     great:      "Takes, takes, takes—and you're completely winning. Nice!",
     best:       "Yep, that's the top move. Easy clap.",
@@ -134,6 +172,7 @@ const COACHES = [
     mistake:    "Oh wait—you just missed a tactic there, chat.",
     blunder:    "Wait what? No! You just blundered completely!" },
   { id: "kasparov",   name: "Garry Kasparov",   elo: 2812, color: "#7b2cbf", initials: "GK",
+    svg: makeBotAvatar("#5a1f8c", "#ecc7a8", "#3a3532", "#2e1a47", "bowtie", "serious"),
     brilliant:  "Extraordinary energy! A sacrifice worthy of a world championship.",
     great:      "Decisive initiative! You seized the moment.",
     best:       "Exact and powerful. Keep applying pressure.",
@@ -143,6 +182,7 @@ const COACHES = [
     mistake:    "A serious lapse in concentration.",
     blunder:    "Unacceptable blunder! Always verify your opponent's replies." },
   { id: "fischer",    name: "Bobby Fischer",    elo: 2785, color: "#495057", initials: "BF",
+    svg: makeBotAvatar("#3b4147", "#f2cbb0", "#3a2a1d", "#212529", "hat", "serious"),
     brilliant:  "That's real chess! Pure logic and beauty.",
     great:      "Exact! The only way to play the position.",
     best:       "Strongest move on the board.",
@@ -152,6 +192,7 @@ const COACHES = [
     mistake:    "Wrong. You dropped control of the position.",
     blunder:    "How did you miss that? You threw the game away!" },
   { id: "polgar",     name: "Judit Polgar",     elo: 2735, color: "#c2255c", initials: "JP",
+    svg: makeBotAvatar("#8f1c45", "#f5d3be", "#2b1912", "#c2255c", "none", "smile"),
     brilliant:  "Fearless attack! That sacrifice breaks the defense open.",
     great:      "Sharp and accurate calculation!",
     best:       "Very strong move—active and principled.",
@@ -161,6 +202,7 @@ const COACHES = [
     mistake:    "That gives your opponent counterplay.",
     blunder:    "Big blunder! Watch for checks, captures, and threats." },
   { id: "tal",        name: "Mikhail Tal",      elo: 2705, color: "#d9480f", initials: "MT",
+    svg: makeBotAvatar("#a8380b", "#efd0b8", "#1f1916", "#3d2218", "bowtie", "smirk"),
     brilliant:  "Welcome to the dark forest! A magnificent sacrifice.",
     great:      "Magic on the board!",
     best:       "Splendid move—the pieces are singing.",
@@ -170,6 +212,7 @@ const COACHES = [
     mistake:    "Careful! Even magicians must count material.",
     blunder:    "Oh dear, the forest swallowed that piece!" },
   { id: "anand",      name: "Vishy Anand",      elo: 2790, color: "#2b8a3e", initials: "VA",
+    svg: makeBotAvatar("#1f692e", "#c99065", "#1c1816", "#2b8a3e", "glasses", "smile"),
     brilliant:  "Superb vision—very crisp tactic.",
     great:      "That was the critical move.",
     best:       "Clean and logical choice.",
@@ -179,6 +222,7 @@ const COACHES = [
     mistake:    "That complicates things unnecessarily.",
     blunder:    "That loses heavy material or the game." },
   { id: "capablanca", name: "José Capablanca",  elo: 2725, color: "#5c7cfa", initials: "JC",
+    svg: makeBotAvatar("#3b5bdb", "#ecc8a8", "#201916", "#1f2b4d", "bowtie", "smirk"),
     brilliant:  "Effortless precision. Pure harmony.",
     great:      "The simplest and strongest path.",
     best:       "Clear, logical, and harmonious.",
@@ -188,6 +232,7 @@ const COACHES = [
     mistake:    "This compromises your position.",
     blunder:    "A grave error. Protect your king and pieces first." },
   { id: "morphy",     name: "Paul Morphy",      elo: 2690, color: "#862e9c", initials: "PM",
+    svg: makeBotAvatar("#5f206f", "#f3d1bc", "#3b2318", "#351e3e", "hat", "smile"),
     brilliant:  "Gallant! Rapid development wins the day.",
     great:      "A bold thrust!",
     best:       "Principled and energetic play.",
@@ -197,6 +242,7 @@ const COACHES = [
     mistake:    "You neglected your development or king safety.",
     blunder:    "A fatal oversight against an active opponent." },
   { id: "caruana",    name: "Fabiano Caruana",  elo: 2805, color: "#1864ab", initials: "FC",
+    svg: makeBotAvatar("#144d82", "#f1ccb4", "#1b1817", "#1864ab", "glasses", "serious"),
     brilliant:  "Engine-level precision. Truly remarkable.",
     great:      "Deep calculation paid off there.",
     best:       "Top preparation, exact move.",
@@ -206,6 +252,7 @@ const COACHES = [
     mistake:    "You missed a tactical detail in the line.",
     blunder:    "Major blunder—the evaluation swung sharply." },
   { id: "ding",       name: "Ding Liren",       elo: 2788, color: "#0b7285", initials: "DL",
+    svg: makeBotAvatar("#095361", "#efd1b8", "#18181a", "#0b7285", "glasses", "smile"),
     brilliant:  "Calmly calculated and stunning.",
     great:      "A resilient, strong resource.",
     best:       "Quietly powerful.",
@@ -215,6 +262,7 @@ const COACHES = [
     mistake:    "A difficult mistake to recover from.",
     blunder:    "That drops the position immediately." },
   { id: "cramling",   name: "Anna Cramling",    elo: 2150, color: "#e64980", initials: "AC",
+    svg: makeBotAvatar("#b53060", "#f7d6c4", "#c9973e", "#e64980", "headphones", "grin"),
     brilliant:  "Wait—that was SO brilliant! What a move!",
     great:      "Awesome find! You saved the day!",
     best:       "Super clean move!",
@@ -224,6 +272,7 @@ const COACHES = [
     mistake:    "Oh no, that's a mistake—watch out for their threat!",
     blunder:    "Oh nooo! You just hung something big!" },
   { id: "rosen",      name: "Eric Rosen",       elo: 2400, color: "#40c057", initials: "ER",
+    svg: makeBotAvatar("#2b8a3e", "#f4cfb6", "#3d2a1c", "#233d29", "glasses", "smile"),
     brilliant:  "Oh no, my queen—just kidding, it's a winning sacrifice!",
     great:      "Sneaky and sharp! Love that move.",
     best:       "Very nice, very calm.",
@@ -233,6 +282,7 @@ const COACHES = [
     mistake:    "Uh oh, that might be a tactical oopsie.",
     blunder:    "Oh no, not like this! Double-check for loose pieces." },
   { id: "beth",       name: "Beth Harmon",      elo: 2700, color: "#a61e4d", initials: "BH",
+    svg: makeBotAvatar("#751436", "#f6d4c4", "#b54b2c", "#241d20", "band", "smirk"),
     brilliant:  "I saw it on the ceiling. Gorgeous.",
     great:      "Sharp. Exactly right.",
     best:       "Decisive.",
