@@ -1,7 +1,8 @@
-/* =========================
+/* =====================================================================
    BETTERCHESS — DATA.JS
-   Bots, Coaches, Themes, Piece Styles, Opening Book & Learn Curriculum
-========================= */
+   Cartoon Bots, Coaches, Themes, Piece Styles, Opening Book,
+   Learn Curriculum & Tactical Puzzles
+   ===================================================================== */
 
 function makeBotAvatar(bg, skin, hair, accent, accessory = "none", mood = "smile") {
   let acc = "";
@@ -416,3 +417,12 @@ const LESSONS = {
     }
   ]
 };
+
+const PUZZLES = [
+  { id: "p1", rating: 600,  title: "Back-Rank Checkmate",  fen: "6k1/5ppp/8/8/8/8/5PPP/4R1K1 w - - 0 1",   from: "e1", to: "e8", hint: "The Black king has no escape square." },
+  { id: "p2", rating: 800,  title: "Knight Royal Fork",    fen: "4k3/8/8/3q4/8/4N3/8/4K3 w - - 0 1",       from: "e3", to: "d5", hint: "Your knight can capture the queen right away." },
+  { id: "p3", rating: 950,  title: "Mate in 1 (Queen)",    fen: "6k1/5ppp/6Q1/8/8/8/5PPP/6K1 w - - 0 1",   from: "g6", to: "e8", hint: "Slide the queen straight to the back rank." },
+  { id: "p4", rating: 1100, title: "Smothered Pressure",   fen: "r5rk/6pp/7N/8/8/8/5PPP/6K1 w - - 0 1",    from: "h6", to: "f7", hint: "Check the trapped king with the knight." },
+  { id: "p5", rating: 1200, title: "Pin & Win",            fen: "4r1k1/5ppp/8/8/3b4/8/5PPP/4R1K1 w - - 0 1", from: "e1", to: "e8", hint: "The back rank is completely undefended." },
+  { id: "p6", rating: 1350, title: "F7 Strike",            fen: "r1bqkbnr/pppp1ppp/2n5/4p1N1/2B1P3/8/PPPP1PPP/RNBQK2R w KQkq - 0 4", from: "c4", to: "f7", hint: "Take on f7 with the bishop for check." }
+];
