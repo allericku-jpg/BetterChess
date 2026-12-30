@@ -1,788 +1,11 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>BetterChess</title>
-<style>
-  :root {
-    --bg-main: #302e2b;
-    --bg-sidebar: #262522;
-    --bg-panel: #262522;
-    --bg-card: #3c3a37;
-    --bg-card-hover: #474440;
-    --border: #403d39;
-    --text: #f1f1f1;
-    --text-muted: #aba9a6;
-    --accent: #e05a5a;
-    --accent-hover: #ec6e6e;
-    --accent-dark: #c44545;
-    --sq-light: #eeeed2;
-    --sq-dark: #769656;
-    --sq-highlight: rgba(255, 255, 51, 0.42);
-    --sq-select: rgba(224, 90, 90, 0.45);
-    --sq-check: radial-gradient(circle, #ff3b3b 0%, rgba(255,0,0,0.4) 60%, transparent 100%);
-    --radius: 8px;
-  }
-
-  * {
-    box-sizing: border-box;
-    -webkit-tap-highlight-color: transparent;
-  }
-
-  html, body {
-    margin: 0;
-    padding: 0;
-    width: 100%;
-    min-height: 100vh;
-    background-color: #302e2b !important;
-    color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    overflow-x: hidden;
-  }
-
-  button, select, input {
-    font-family: inherit;
-    color: inherit;
-  }
-
-  .app {
-    display: flex;
-    min-height: 100vh;
-    width: 100%;
-    background-color: var(--bg-main);
-  }
-
-  /* Sidebar */
-  .sidebar {
-    width: 210px;
-    background: var(--bg-sidebar);
-    border-right: 1px solid var(--border);
-    display: flex;
-    flex-direction: column;
-    padding: 16px 10px;
-    gap: 6px;
-    flex-shrink: 0;
-  }
-
-  .logo {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 6px 10px 18px;
-    font-size: 20px;
-    font-weight: 800;
-    letter-spacing: -0.5px;
-    color: #fff;
-  }
-
-  .logo svg {
-    width: 30px;
-    height: 30px;
-    fill: var(--accent);
-    flex-shrink: 0;
-  }
-
-  .logo span {
-    color: var(--accent);
-  }
-
-  .nav-btn {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    width: 100%;
-    background: transparent;
-    border: none;
-    color: var(--text-muted);
-    padding: 11px 14px;
-    border-radius: var(--radius);
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-    text-align: left;
-    transition: background 0.15s, color 0.15s;
-    border-left: 3px solid transparent;
-  }
-
-  .nav-btn:hover {
-    background: var(--bg-card);
-    color: #fff;
-  }
-
-  .nav-btn.active {
-    background: rgba(224, 90, 90, 0.14);
-    color: #fff;
-    border-left-color: var(--accent);
-  }
-
-  .nav-btn svg {
-    width: 18px;
-    height: 18px;
-    fill: currentColor;
-    flex-shrink: 0;
-  }
-
-  .sidebar-footer {
-    margin-top: auto;
-    padding: 12px;
-    border-top: 1px solid var(--border);
-    font-size: 12px;
-    color: var(--text-muted);
-  }
-
-  .elo-badge {
-    display: inline-block;
-    background: var(--bg-card);
-    color: var(--accent);
-    font-weight: 700;
-    padding: 2px 8px;
-    border-radius: 4px;
-    margin-left: 4px;
-  }
-
-  /* Main Layout */
-  .main {
-    flex: 1;
-    display: flex;
-    justify-content: center;
-    align-items: flex-start;
-    padding: 20px;
-    gap: 20px;
-    min-width: 0;
-  }
-
-  .board-column {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-    flex-shrink: 0;
-  }
-
-  .player-bar {
-    width: 100%;
-    max-width: 560px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 6px 4px;
-    min-height: 44px;
-  }
-
-  .player-info {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-
-  .avatar {
-    width: 34px;
-    height: 34px;
-    border-radius: 6px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-weight: 800;
-    font-size: 14px;
-    background: var(--bg-card);
-    border: 1px solid var(--border);
-    color: #fff;
-  }
-
-  .player-name {
-    font-size: 14px;
-    font-weight: 700;
-  }
-
-  .player-elo {
-    font-size: 12px;
-    color: var(--text-muted);
-    margin-left: 5px;
-    font-weight: 500;
-  }
-
-  .captured-row {
-    font-size: 12px;
-    color: var(--text-muted);
-    height: 16px;
-    letter-spacing: 1px;
-  }
-
-  .clock {
-    background: var(--bg-sidebar);
-    border: 1px solid var(--border);
-    padding: 6px 12px;
-    border-radius: 6px;
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 18px;
-    font-weight: 700;
-    color: var(--text-muted);
-    min-width: 78px;
-    text-align: center;
-  }
-
-  .clock.active {
-    background: #fff;
-    color: #111;
-    border-color: #fff;
-  }
-
-  /* Board + Eval */
-  .board-wrap {
-    display: flex;
-    align-items: stretch;
-    gap: 8px;
-  }
-
-  .eval-bar {
-    width: 26px;
-    height: 560px;
-    max-height: 82vw;
-    background: #222;
-    border-radius: 4px;
-    overflow: hidden;
-    position: relative;
-    border: 1px solid var(--border);
-    display: none;
-    flex-shrink: 0;
-  }
-
-  .eval-bar.visible {
-    display: block;
-  }
-
-  .eval-fill-white {
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    background: #f0f0f0;
-    height: 50%;
-    transition: height 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  .eval-label {
-    position: absolute;
-    left: 0;
-    right: 0;
-    text-align: center;
-    font-size: 9px;
-    font-weight: 800;
-    z-index: 2;
-    padding: 3px 0;
-    pointer-events: none;
-  }
-
-  .eval-label.top { top: 2px; color: #f0f0f0; }
-  .eval-label.bot { bottom: 2px; color: #1f1f1f; }
-
-  .board {
-    width: 560px;
-    height: 560px;
-    max-width: 82vw;
-    max-height: 82vw;
-    display: grid;
-    grid-template-columns: repeat(8, 1fr);
-    grid-template-rows: repeat(8, 1fr);
-    position: relative;
-    border-radius: 4px;
-    overflow: hidden;
-    user-select: none;
-    touch-action: none;
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
-  }
-
-  .sq {
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-  }
-
-  .sq.light { background: var(--sq-light); }
-  .sq.dark { background: var(--sq-dark); }
-  .sq.last-move::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: var(--sq-highlight);
-    pointer-events: none;
-  }
-  .sq.selected::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: var(--sq-select);
-    pointer-events: none;
-  }
-  .sq.in-check::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: var(--sq-check);
-    pointer-events: none;
-  }
-  .sq.rm-mark::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: rgba(224, 90, 90, 0.55);
-    pointer-events: none;
-  }
-
-  .coord-rank, .coord-file {
-    position: absolute;
-    font-size: 10px;
-    font-weight: 700;
-    pointer-events: none;
-    z-index: 1;
-    opacity: 0.78;
-  }
-  .coord-rank { top: 2px; left: 3px; }
-  .coord-file { bottom: 2px; right: 3px; }
-  .sq.light .coord-rank, .sq.light .coord-file { color: var(--sq-dark); }
-  .sq.dark .coord-rank, .sq.dark .coord-file { color: var(--sq-light); }
-
-  .hint-dot {
-    width: 28%;
-    height: 28%;
-    border-radius: 50%;
-    background: rgba(0, 0, 0, 0.2);
-    z-index: 2;
-    pointer-events: none;
-  }
-
-  .hint-ring {
-    position: absolute;
-    inset: 5%;
-    border-radius: 50%;
-    border: 5px solid rgba(0, 0, 0, 0.2);
-    z-index: 2;
-    pointer-events: none;
-  }
-
-  .piece-el {
-    width: 88%;
-    height: 88%;
-    z-index: 3;
-    pointer-events: none;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    will-change: transform;
-  }
-
-  .piece-el svg {
-    width: 100%;
-    height: 100%;
-    filter: drop-shadow(0 2px 2px rgba(0,0,0,0.28));
-  }
-
-  .drag-ghost {
-    position: fixed;
-    z-index: 9999;
-    pointer-events: none;
-    transform: translate3d(-50%, -50%, 0) scale(1.12);
-    will-change: transform;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .slide-ghost {
-    position: fixed;
-    z-index: 9990;
-    pointer-events: none;
-    will-change: transform;
-    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  .badge-el {
-    position: absolute;
-    top: -3px;
-    right: -3px;
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    color: #fff;
-    font-size: 11px;
-    font-weight: 900;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 6;
-    box-shadow: 0 2px 5px rgba(0,0,0,0.5);
-    pointer-events: none;
-  }
-
-  .arrow-layer {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    pointer-events: none;
-    z-index: 5;
-  }
-
-  /* Side Panel */
-  .side-panel {
-    width: 390px;
-    max-width: 100%;
-    background: var(--bg-panel);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    display: flex;
-    flex-direction: column;
-    max-height: 676px;
-    overflow: hidden;
-  }
-
-  .panel-header {
-    padding: 14px 16px;
-    border-bottom: 1px solid var(--border);
-    font-weight: 800;
-    font-size: 16px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  .panel-body {
-    padding: 16px;
-    overflow-y: auto;
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-
-  .btn {
-    background: var(--bg-card);
-    border: 1px solid var(--border);
-    color: #fff;
-    padding: 10px 14px;
-    border-radius: var(--radius);
-    font-size: 14px;
-    font-weight: 700;
-    cursor: pointer;
-    transition: background 0.15s, transform 0.08s;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-  }
-
-  .btn:hover { background: var(--bg-card-hover); }
-  .btn:active { transform: translateY(1px); }
-
-  .btn-primary {
-    background: var(--accent);
-    border-color: var(--accent-dark);
-    color: #fff;
-    box-shadow: 0 3px 0 var(--accent-dark);
-  }
-  .btn-primary:hover { background: var(--accent-hover); }
-  .btn-sm { padding: 7px 10px; font-size: 12px; }
-
-  .row {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-  }
-
-  .row > * { flex: 1; }
-
-  label.field-label {
-    font-size: 12px;
-    font-weight: 700;
-    color: var(--text-muted);
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    display: block;
-    margin-bottom: 6px;
-  }
-
-  select.input, input.input {
-    width: 100%;
-    background: var(--bg-card);
-    border: 1px solid var(--border);
-    color: #fff;
-    padding: 9px 10px;
-    border-radius: 6px;
-    font-size: 13px;
-    outline: none;
-  }
-  select.input:focus, input.input:focus {
-    border-color: var(--accent);
-  }
-
-  /* Coach Card */
-  .coach-box {
-    background: var(--bg-card);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 12px;
-    display: flex;
-    gap: 12px;
-    align-items: flex-start;
-  }
-
-  .coach-portrait {
-    width: 48px;
-    height: 48px;
-    border-radius: 8px;
-    flex-shrink: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-weight: 900;
-    font-size: 16px;
-    color: #fff;
-    border: 2px solid var(--accent);
-  }
-
-  .coach-name {
-    font-size: 13px;
-    font-weight: 800;
-    color: #fff;
-    margin-bottom: 4px;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-
-  .coach-msg {
-    font-size: 13px;
-    line-height: 1.45;
-    color: #e6e4e0;
-  }
-
-  .class-pill {
-    display: inline-block;
-    font-size: 10px;
-    font-weight: 800;
-    padding: 2px 6px;
-    border-radius: 4px;
-    color: #fff;
-    text-transform: uppercase;
-  }
-
-  /* Move List */
-  .move-list {
-    background: var(--bg-sidebar);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    max-height: 220px;
-    overflow-y: auto;
-    padding: 6px;
-    font-size: 13px;
-  }
-
-  .move-row {
-    display: grid;
-    grid-template-columns: 32px 1fr 1fr;
-    gap: 4px;
-    padding: 2px 4px;
-    border-radius: 4px;
-  }
-  .move-row:nth-child(even) { background: rgba(255,255,255,0.03); }
-  .move-num { color: var(--text-muted); font-size: 12px; padding: 3px 0; }
-  .move-cell {
-    padding: 3px 6px;
-    border-radius: 4px;
-    cursor: pointer;
-    font-weight: 600;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-  .move-cell:hover { background: var(--bg-card); }
-  .move-cell.active { background: var(--accent); color: #fff; }
-
-  .review-stats {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-  }
-
-  .stat-card {
-    background: var(--bg-card);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: 10px;
-    text-align: center;
-  }
-
-  .stat-val {
-    font-size: 20px;
-    font-weight: 800;
-    color: var(--accent);
-  }
-  .stat-lbl {
-    font-size: 11px;
-    color: var(--text-muted);
-    margin-top: 2px;
-  }
-
-  .graph-box {
-    background: var(--bg-sidebar);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: 6px;
-    height: 84px;
-  }
-
-  .graph-box svg {
-    width: 100%;
-    height: 100%;
-    cursor: pointer;
-  }
-
-  .review-controls {
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    gap: 6px;
-  }
-
-  .history-item, .lesson-item {
-    background: var(--bg-card);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: 10px 12px;
-    cursor: pointer;
-    transition: border-color 0.15s, background 0.15s;
-  }
-  .history-item:hover, .lesson-item:hover {
-    border-color: var(--accent);
-    background: var(--bg-card-hover);
-  }
-
-  .lesson-tabs {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 4px;
-  }
-  .tab-chip {
-    background: var(--bg-card);
-    border: 1px solid var(--border);
-    padding: 6px 4px;
-    border-radius: 6px;
-    font-size: 11px;
-    font-weight: 700;
-    cursor: pointer;
-    text-align: center;
-  }
-  .tab-chip.active {
-    background: var(--accent);
-    border-color: var(--accent-dark);
-    color: #fff;
-  }
-
-  .theme-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
-  }
-  .theme-swatch {
-    border: 2px solid var(--border);
-    border-radius: 6px;
-    overflow: hidden;
-    cursor: pointer;
-    background: var(--bg-card);
-    text-align: center;
-    padding-bottom: 4px;
-    font-size: 11px;
-    font-weight: 600;
-  }
-  .theme-swatch.active { border-color: var(--accent); }
-  .swatch-preview {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    height: 28px;
-    margin-bottom: 4px;
-  }
-
-  .toggle-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 8px 0;
-    border-bottom: 1px solid var(--border);
-    font-size: 13px;
-  }
-
-  /* Modal */
-  .modal-backdrop {
-    position: fixed;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.7);
-    display: none;
-    align-items: center;
-    justify-content: center;
-    z-index: 10000;
-  }
-  .modal-backdrop.open { display: flex; }
-  .modal {
-    background: var(--bg-panel);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 20px;
-    min-width: 280px;
-    max-width: 90vw;
-    text-align: center;
-  }
-  .promo-choices {
-    display: flex;
-    gap: 10px;
-    justify-content: center;
-    margin-top: 14px;
-  }
-  .promo-btn {
-    width: 58px;
-    height: 58px;
-    background: var(--bg-card);
-    border: 2px solid var(--border);
-    border-radius: 8px;
-    cursor: pointer;
-    padding: 4px;
-  }
-  .promo-btn:hover { border-color: var(--accent); }
-
-  /* Mobile */
-  @media (max-width: 920px) {
-    .app { flex-direction: column; padding-bottom: 68px; }
-    .sidebar {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      width: 100%;
-      flex-direction: row;
-      padding: 6px;
-      border-right: none;
-      border-top: 1px solid var(--border);
-      z-index: 500;
-      justify-content: space-around;
-    }
-    .logo, .sidebar-footer { display: none; }
-    .nav-btn {
-      flex-direction: column;
-      gap: 3px;
-      padding: 6px 8px;
-      font-size: 10px;
-      border-left: none;
-      border-top: 2px solid transparent;
-      width: auto;
-      text-align: center;
-    }
-    .nav-btn.active { border-left-color: transparent; border-top-color: var(--accent); }
-    .main { flex-direction: column; align-items: center; padding: 12px; gap: 12px; }
-    .side-panel { width: 100%; max-width: 560px; max-height: none; }
-    .eval-bar { height: 82vw; max-height: 560px; }
-  }
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BetterChess</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 </head>
 <body>
 <div class="app">
@@ -810,7 +33,7 @@
       <svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.61-.22l-2.39.96a7.1 7.1 0 0 0-1.62-.94l-.36-2.54A.49.49 0 0 0 14 2h-4a.49.49 0 0 0-.49.42l-.36 2.54c-.59.24-1.13.56-1.62.94l-2.39-.96a.5.5 0 0 0-.61.22L2.61 8.48a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.31.61.22l2.39-.96c.49.38 1.03.7 1.62.94l.36 2.54c.05.24.25.42.49.42h4c.24 0 .44-.18.49-.42l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.09.48 0 .61-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 15.5 12 3.5 3.5 0 0 1 12 15.5z"/></svg> Settings
     </button>
     <div class="sidebar-footer">
-      Rating: <span class="elo-badge" id="user-elo-badge">1000</span>
+      <div class="elo-pill">Your Rating <span id="user-elo-badge">1000</span></div>
     </div>
   </aside>
 
@@ -853,7 +76,7 @@
     <aside class="side-panel">
       <div class="panel-header">
         <span id="panel-title">Play</span>
-        <span id="panel-sub" style="font-size:12px;color:var(--text-muted);font-weight:600;"></span>
+        <span id="panel-sub" style="font-size:12px;color:var(--text-muted);font-weight:700;"></span>
       </div>
       <div class="panel-body" id="panel-body"></div>
     </aside>
@@ -862,7 +85,7 @@
 
 <div class="modal-backdrop" id="promo-modal">
   <div class="modal">
-    <div style="font-weight:800;font-size:16px;">Promote Pawn</div>
+    <div style="font-weight:850;font-size:16px;">Promote Pawn</div>
     <div class="promo-choices" id="promo-choices"></div>
   </div>
 </div>
@@ -870,7 +93,7 @@
 <div class="modal-backdrop" id="gameover-modal">
   <div class="modal">
     <h2 id="go-title" style="margin:0 0 6px;">Game Over</h2>
-    <div id="go-reason" style="color:var(--text-muted);font-size:14px;margin-bottom:16px;"></div>
+    <div id="go-reason" style="color:var(--text-muted);font-size:14px;margin-bottom:18px;"></div>
     <div class="row">
       <button class="btn btn-primary" id="go-review-btn">Game Review</button>
       <button class="btn" id="go-new-btn">New Game</button>
@@ -878,308 +101,16 @@
   </div>
 </div>
 
+<script src="data.js"></script>
+<script src="engine.js"></script>
 <script>
 /* =========================
-   1. CONFIGURATION & DATA
-========================= */
-const THEMES = [
-  { id:"classic", name:"Tournament", light:"#eeeed2", dark:"#769656" },
-  { id:"slate", name:"Slate", light:"#dee3e6", dark:"#8ca2ad" },
-  { id:"walnut", name:"Walnut", light:"#f0d9b5", dark:"#b58863" },
-  { id:"ocean", name:"Ocean", light:"#d8ecf5", dark:"#4b7c9b" },
-  { id:"crimson", name:"Crimson", light:"#f3e0dc", dark:"#9c4a4a" },
-  { id:"forest", name:"Forest", light:"#e8edda", dark:"#4e6e48" },
-  { id:"marble", name:"Marble", light:"#e6e6e6", dark:"#6e6e6e" },
-  { id:"espresso", name:"Espresso", light:"#d9c3a7", dark:"#5c4033" },
-  { id:"royal", name:"Royal", light:"#e8e4f5", dark:"#67588c" },
-  { id:"sand", name:"Sand", light:"#f5ebd6", dark:"#b89f6d" },
-  { id:"midnight", name:"Midnight", light:"#7d8a97", dark:"#2f3b47" },
-  { id:"coral", name:"Coral", light:"#fae6df", dark:"#b86759" }
-];
-
-const PIECE_STYLES = [
-  { id:"classic", name:"Classic" },
-  { id:"neo", name:"Neo" },
-  { id:"bold", name:"Bold" },
-  { id:"minimal", name:"Minimal" },
-  { id:"ivory", name:"Ivory & Obsidian" },
-  { id:"gold", name:"Tournament Gold" }
-];
-
-const BOTS = [
-  { id:"b1", name:"Novice Sam", elo:400, depth:1, noise:280, color:"#6d8a68" },
-  { id:"b2", name:"Club Maya", elo:800, depth:1, noise:140, color:"#5c7d9e" },
-  { id:"b3", name:"Tactician Leo", elo:1100, depth:2, noise:80, color:"#8c6b4a" },
-  { id:"b4", name:"Solid Elena", elo:1400, depth:2, noise:40, color:"#6a5c8a" },
-  { id:"b5", name:"Aggressive Kai", elo:1700, depth:2, noise:15, color:"#a85252" },
-  { id:"b6", name:"Master Victor", elo:2000, depth:3, noise:5, color:"#4e6b6b" },
-  { id:"b7", name:"Grandmaster Aria", elo:2300, depth:3, noise:0, color:"#7a4d6e" },
-  { id:"b8", name:"Apex Engine", elo:2600, depth:3, noise:0, color:"#3a3a3a" }
-];
-
-const COACHES = [
-  { id:"gotham", name:"GothamChess", elo:2400, color:"#b33939", initials:"GC",
-    brilliant:"OH MY GOODNESS, THAT WAS A SACRIFICE?! Absolute masterpiece!",
-    great:"Huge move! You found the only idea that keeps you alive here.",
-    best:"Clean, crisp, textbook chess. I approve.",
-    good:"Solid move. Nothing flashy, keeps the game moving.",
-    book:"Straight out of opening theory. Love to see it.",
-    inaccuracy:"Mmm, a little sloppy. You had something way cleaner here.",
-    mistake:"No, no, no! You just let your opponent right back into the game.",
-    blunder:"WHOA—what did you just hang?! Check your pieces before moving!" },
-  { id:"magnus", name:"Magnus Carlsen", elo:2850, color:"#2c3e50", initials:"MC",
-    brilliant:"Very nice. Even I would pause to appreciate that calculation.",
-    great:"Strong move. You found the precise continuation.",
-    best:"That's the best move. Simple and effective.",
-    good:"Playable. Keeps the tension in the position.",
-    book:"Standard theory. Nothing wrong with it.",
-    inaccuracy:"A bit inaccurate. You could squeeze much more out of this.",
-    mistake:"That's a mistake—now you're giving away the advantage.",
-    blunder:"Ouch. That basically loses on the spot." },
-  { id:"hikaru", name:"Hikaru Nakamura", elo:2800, color:"#e05a5a", initials:"HN",
-    brilliant:"Literally insane move! Chat, are you seeing this?!",
-    great:"Takes, takes, takes—and you're completely winning. Nice!",
-    best:"Yep, that's the top engine move. Easy clap.",
-    good:"Totally fine, keeps the position playable.",
-    book:"Theory, theory, theory—I've played this a thousand times.",
-    inaccuracy:"Eh, a bit imprecise. Not the end of the world.",
-    mistake:"Oh wait—you just missed a tactic there, chat.",
-    blunder:"Wait what? No! You just blundered completely!" },
-  { id:"kasparov", name:"Garry Kasparov", elo:2812, color:"#7b2cbf", initials:"GK",
-    brilliant:"Extraordinary energy! A sacrifice worthy of a championship match.",
-    great:"Decisive initiative! You seized the moment.",
-    best:"Exact and powerful. Keep applying pressure.",
-    good:"Acceptable, though you must stay vigilant.",
-    book:"Well-prepared opening theory.",
-    inaccuracy:"Too passive! Fight for the initiative.",
-    mistake:"A serious lapse in concentration.",
-    blunder:"Unacceptable blunder! Always verify your opponent's replies." },
-  { id:"fischer", name:"Bobby Fischer", elo:2785, color:"#495057", initials:"BF",
-    brilliant:"That's real chess! Pure logic and beauty.",
-    great:"Exact! The only way to play the position.",
-    best:"Strongest move on the board.",
-    good:"Not bad, keeps things solid.",
-    book:"Mainline theory.",
-    inaccuracy:"Soft move. You should be ruthless here.",
-    mistake:"Wrong. You dropped control of the position.",
-    blunder:"How did you miss that? You just threw the game away!" },
-  { id:"polgar", name:"Judit Polgar", elo:2735, color:"#c2255c", initials:"JP",
-    brilliant:"Fearless attack! That sacrifice breaks the defense open.",
-    great:"Sharp and accurate calculation!",
-    best:"Very strong move—active and principled.",
-    good:"Decent, keeps your pieces coordinated.",
-    book:"Classic opening setup.",
-    inaccuracy:"A small slip—look for more active squares.",
-    mistake:"That gives your opponent counterplay.",
-    blunder:"Big blunder! Watch for checks, captures, and threats." },
-  { id:"tal", name:"Mikhail Tal", elo:2705, color:"#d9480f", initials:"MT",
-    brilliant:"Welcome to the dark forest! A magnificent sacrifice.",
-    great:"Magic on the board!",
-    best:"Splendid move—the pieces are singing.",
-    good:"Reasonable, preparing the next storm.",
-    book:"A known path, soon to become wild.",
-    inaccuracy:"A missed chance to spark fireworks.",
-    mistake:"Careful! Even magicians must count material.",
-    blunder:"Oh dear, the forest swallowed that piece!" },
-  { id:"anand", name:"Vishy Anand", elo:2790, color:"#2b8a3e", initials:"VA",
-    brilliant:"Superb vision—very crisp tactic.",
-    great:"That was the critical move.",
-    best:"Clean and logical choice.",
-    good:"Quite fine, easy to handle.",
-    book:"Familiar theory.",
-    inaccuracy:"Slightly imprecise—worth double-checking the order.",
-    mistake:"That complicates things unnecessarily.",
-    blunder:"That loses heavy material or the game." },
-  { id:"capablanca", name:"José Capablanca", elo:2725, color:"#5c7cfa", initials:"JC",
-    brilliant:"Effortless precision. Pure harmony.",
-    great:"The simplest and strongest path.",
-    best:"Clear, logical, and harmonious.",
-    good:"Sound positional move.",
-    book:"Principled opening move.",
-    inaccuracy:"Slightly loose—aim for cleaner piece placement.",
-    mistake:"This compromises your position.",
-    blunder:"A grave error. Protect your king and pieces first." },
-  { id:"morphy", name:"Paul Morphy", elo:2690, color:"#862e9c", initials:"PM",
-    brilliant:"Gallant! Rapid development wins the day.",
-    great:"A bold thrust!",
-    best:"Principled and energetic play.",
-    good:"A sensible move toward development.",
-    book:"Sound classical opening play.",
-    inaccuracy:"Too slow—develop your pieces faster!",
-    mistake:"You neglected your development or king safety.",
-    blunder:"A fatal oversight against an active opponent." },
-  { id:"caruana", name:"Fabiano Caruana", elo:2805, color:"#1864ab", initials:"FC",
-    brilliant:"Engine-level precision. Truly remarkable.",
-    great:"Deep calculation paid off there.",
-    best:"Top preparation, exact move.",
-    good:"Very playable line.",
-    book:"Deep opening theory.",
-    inaccuracy:"A slight deviation from the best path.",
-    mistake:"You missed a tactical detail in the line.",
-    blunder:"Major blunder—the evaluation swung sharply." },
-  { id:"ding", name:"Ding Liren", elo:2788, color:"#0b7285", initials:"DL",
-    brilliant:"Calmly calculated and stunning.",
-    great:"A resilient, strong resource.",
-    best:"Quietly powerful.",
-    good:"Steady and solid.",
-    book:"Standard theory.",
-    inaccuracy:"Slightly off balance.",
-    mistake:"A difficult mistake to recover from.",
-    blunder:"That drops the position immediately." },
-  { id:"cramling", name:"Anna Cramling", elo:2150, color:"#e64980", initials:"AC",
-    brilliant:"Wait—that was SO brilliant! What a move!",
-    great:"Awesome find! You saved the day!",
-    best:"Super clean move!",
-    good:"Nice and solid, I like it!",
-    book:"We know this opening!",
-    inaccuracy:"Oops, a little inaccurate—there was a stronger idea.",
-    mistake:"Oh no, that's a mistake—watch out for their threat!",
-    blunder:"Oh nooo! You just hung something big!" },
-  { id:"rosen", name:"Eric Rosen", elo:2400, color:"#40c057", initials:"ER",
-    brilliant:"Oh no, my queen—just kidding, it's a winning sacrifice!",
-    great:"Sneaky and sharp! Love that move.",
-    best:"Very nice, very calm.",
-    good:"Solid, keeps the vibes good.",
-    book:"Classic opening theory.",
-    inaccuracy:"A tiny slip, nothing we can't handle.",
-    mistake:"Uh oh, that might be a tactical oopsie.",
-    blunder:"Oh no, not like this! Double-check for loose pieces." },
-  { id:"beth", name:"Beth Harmon", elo:2700, color:"#a61e4d", initials:"BH",
-    brilliant:"I saw it on the ceiling. Gorgeous.",
-    great:"Sharp. Exactly right.",
-    best:"Decisive.",
-    good:"Adequate.",
-    book:"Opening theory.",
-    inaccuracy:"You hesitated.",
-    mistake:"Careless.",
-    blunder:"Reckless. Never lose focus." }
-];
-
-const OPENING_BOOK = new Set([
-  "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w",
-  "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b",
-  "rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b",
-  "rnbqkbnr/pppppppp/8/8/2P5/8/PP1PPPPP/RNBQKBNR b",
-  "rnbqkbnr/pppppppp/8/8/8/5N2/PPPPPPPP/RNBQKB1R b",
-  "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w",
-  "rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w",
-  "rnbqkbnr/pp1ppppp/2p5/8/4P3/8/PPPP1PPP/RNBQKBNR w",
-  "rnbqkbnr/pppp1ppp/4p3/8/4P3/8/PPPP1PPP/RNBQKBNR w",
-  "rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w",
-  "rnbqkb1r/pppppppp/5n2/8/3P4/8/PPP1PPPP/RNBQKBNR w",
-  "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b",
-  "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w",
-  "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b",
-  "r1bqkbnr/pppp1ppp/2n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R b",
-  "rnbqkbnr/ppp1pppp/8/3p4/2PP4/8/PP2PPPP/RNBQKBNR b",
-  "rnbqkbnr/pp2pppp/2p5/3p4/2PP4/8/PP2PPPP/RNBQKBNR w",
-  "rnbqkbnr/ppp1pppp/8/8/2pP4/8/PP2PPPP/RNBQKBNR w",
-  "rnbqkbnr/ppp2ppp/4p3/3p4/2PP4/8/PP2PPPP/RNBQKBNR w",
-  "rnbqkbnr/pp1ppppp/8/2p5/4PP2/8/PPPP2PP/RNBQKBNR b",
-  "rnbqkbnr/pp1ppppp/8/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R b",
-  "rnbqkbnr/ppp1pppp/8/3p4/3P1B2/8/PPP1PPPP/RN1QKBNR b"
-]);
-
-const LESSONS = {
-  openings: [
-    { name:"Slav Defense", desc:"Solidly defend d5 without trapping the light-squared bishop.",
-      steps:[
-        { from:"d2", to:"d4", text:"White claims the center with the queen's pawn." },
-        { from:"d7", to:"d5", text:"Black stakes an equal claim in the center." },
-        { from:"c2", to:"c4", text:"White challenges Black's d5 pawn with the Queen's Gambit." },
-        { from:"c7", to:"c6", text:"The Slav! Reinforces d5 while keeping the c8-bishop free to develop." }
-      ]
-    },
-    { name:"Queen's Gambit Accepted", desc:"Accept the pawn and aim for rapid piece activity.",
-      steps:[
-        { from:"d2", to:"d4", text:"White opens the center." },
-        { from:"d7", to:"d5", text:"Black matches centrally." },
-        { from:"c2", to:"c4", text:"White offers the c4 pawn." },
-        { from:"d5", to:"c4", text:"Black accepts the gambit to deflect White's pawn structure and play ...c5 or ...e5 later." }
-      ]
-    },
-    { name:"Grand Prix Attack", desc:"Aggressive setup against the Sicilian Defense.",
-      steps:[
-        { from:"e2", to:"e4", text:"White opens with the king's pawn." },
-        { from:"c7", to:"c5", text:"Black plays the Sicilian Defense." },
-        { from:"b1", to:"c3", text:"Prepares f4 without allowing ...d5 easily." },
-        { from:"b8", to:"c6", text:"Black develops a knight toward d4." },
-        { from:"f2", to:"f4", text:"The Grand Prix Attack! Seizes space on e5 and launches a kingside plan." }
-      ]
-    },
-    { name:"Italian Game", desc:"Rapid development targeting the weak f7 square.",
-      steps:[
-        { from:"e2", to:"e4", text:"Opens lines for the queen and bishop." },
-        { from:"e7", to:"e5", text:"Mirrors White's central control." },
-        { from:"g1", to:"f3", text:"Develops with a threat against e5." },
-        { from:"b8", to:"c6", text:"Defends e5 cleanly." },
-        { from:"f1", to:"c4", text:"Eyes the vulnerable f7 square and prepares castling." }
-      ]
-    },
-    { name:"London System", desc:"Reliable pyramid structure for White against anything.",
-      steps:[
-        { from:"d2", to:"d4", text:"Claims central space." },
-        { from:"d7", to:"d5", text:"Black occupies d5." },
-        { from:"c1", to:"f4", text:"Develops the dark-squared bishop before locking the chain with e3." },
-        { from:"g8", to:"f6", text:"Black develops naturally." },
-        { from:"e2", to:"e3", text:"Solidifies d4 and prepares Nd2, Nf3, and Bd3." }
-      ]
-    }
-  ],
-  middlegames: [
-    { name:"Control the Center", desc:"Develop pieces to active central squares before attacking.",
-      steps:[
-        { from:"e2", to:"e4", text:"Start by fighting for e4, d5, and f5." },
-        { from:"e7", to:"e5", text:"Black fights back for central squares." },
-        { from:"g1", to:"f3", text:"Develop with tempo rather than moving the king or queen early." },
-        { from:"b8", to:"c6", text:"Coordinate pieces around the center." }
-      ]
-    },
-    { name:"Castle Early", desc:"Tuck your king away before opening the center.",
-      steps:[
-        { from:"e2", to:"e4", text:"Claim the center." },
-        { from:"e7", to:"e5", text:"Match centrally." },
-        { from:"f1", to:"c4", text:"Clear the back rank for castling." },
-        { from:"g8", to:"f6", text:"Black develops and pressures e4." },
-        { from:"g1", to:"f3", text:"Prepares immediate kingside castling." }
-      ]
-    }
-  ],
-  endgames: [
-    { name:"Activate Your King", desc:"In the endgame, the king becomes a powerful fighting piece.",
-      fen:"4k3/8/8/8/4P3/8/8/4K3 w - - 0 1",
-      steps:[
-        { from:"e1", to:"e2", text:"Bring your king forward to support the passed pawn!" },
-        { from:"e8", to:"e7", text:"Black rushes the king toward the center too." },
-        { from:"e2", to:"e3", text:"Keep marching up to escort the pawn safely." }
-      ]
-    }
-  ],
-  tactics: [
-    { name:"Royal Fork Setup", desc:"Watch how knights can attack two valuable targets at once.",
-      fen:"r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 2 3",
-      steps:[
-        { from:"f3", to:"g5", text:"Pressures f7—one of the most common tactical motifs in the opening." },
-        { from:"d7", to:"d5", text:"Black counterattacks the center." },
-        { from:"e4", to:"d5", text:"White accepts and opens lines." }
-      ]
-    }
-  ]
-};
-
-/* =========================
-   2. STATE & SETTINGS
+   APP CONTROLLER
 ========================= */
 const defaultSettings = {
-  theme: "classic",
-  pieceStyle: "classic",
-  coords: true,
-  hints: true,
-  sound: true,
-  autoQueen: true,
-  coachId: "gotham"
+  theme: "classic", pieceStyle: "classic", coords: true,
+  hints: true, sound: true, autoQueen: true, coachId: "gotham"
 };
-
 let settings = Object.assign({}, defaultSettings, JSON.parse(localStorage.getItem("bc_settings") || "{}"));
 let userElo = parseInt(localStorage.getItem("bc_user_elo") || "1000", 10);
 let gameHistory = JSON.parse(localStorage.getItem("bc_history") || "[]");
@@ -1187,28 +118,13 @@ let gameHistory = JSON.parse(localStorage.getItem("bc_history") || "[]");
 function saveSettings() { localStorage.setItem("bc_settings", JSON.stringify(settings)); }
 function saveHistory() { localStorage.setItem("bc_history", JSON.stringify(gameHistory)); }
 
-const FILES = "abcdefgh";
-const PIECE_VAL = { p:100, n:320, b:330, r:500, q:900, k:20000 };
-const UNI_CAP = { p:"♟", n:"♞", b:"♝", r:"♜", q:"♛" };
-
-const CLASS_INFO = {
-  brilliant:  { sym:"!!", label:"Brilliant",  color:"#26c2a3" },
-  great:      { sym:"!",  label:"Great",      color:"#5c8bb0" },
-  best:       { sym:"★",  label:"Best",       color:"#81b64c" },
-  good:       { sym:"✓",  label:"Good",       color:"#96bc4b" },
-  book:       { sym:"📖", label:"Book",       color:"#a88865" },
-  inaccuracy: { sym:"?!", label:"Inaccuracy", color:"#f0c15c" },
-  mistake:    { sym:"?",  label:"Mistake",    color:"#e58f2a" },
-  blunder:    { sym:"??", label:"Blunder",    color:"#ca3431" }
-};
-
 let appView = "play";
 let gameActive = false;
 let gameMode = "bot";
-let selectedBot = BOTS[2];
+let selectedBot = BOTS[6];
 let userSide = "w";
 let timeControlSec = 600;
-let clocks = { w:600, b:600 };
+let clocks = { w: 600, b: 600 };
 let clockTimer = null;
 let flipped = false;
 
@@ -1223,541 +139,43 @@ let pendingPromo = null;
 let botTimer = null;
 let lastCoachReply = null;
 
-// Review state
-let reviewData = null;
-let reviewIndex = 0;
-let reviewPlayTimer = null;
-let reviewRunning = false;
+// Online P2P
+let peer = null, conn = null, onlineRoomCode = "", onlineStatus = "Not connected";
 
-// Learn state
-let learnCat = "openings";
-let activeLesson = null;
-let lessonStep = 0;
-let lessonMode = "learn";
-
-// Analysis state
+// Review / Learn / Analysis
+let reviewData = null, reviewIndex = 0, reviewPlayTimer = null, reviewRunning = false;
+let learnCat = "openings", activeLesson = null, lessonStep = 0, lessonMode = "learn";
 let analysisTopLines = [];
 
-/* =========================
-   3. CHESS CORE ENGINE
-========================= */
-function startState() {
-  return parseFEN("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
-}
-
-function parseFEN(fen) {
-  const [placement, turn, castling, ep, half, full] = fen.split(" ");
-  const board = Array(64).fill(null);
-  let r = 0, c = 0;
-  for (const ch of placement) {
-    if (ch === "/") { r++; c = 0; }
-    else if (ch >= "1" && ch <= "8") { c += Number(ch); }
-    else {
-      const color = ch === ch.toUpperCase() ? "w" : "b";
-      board[r * 8 + c] = { color, type: ch.toLowerCase() };
-      c++;
-    }
-  }
-  return {
-    board,
-    turn: turn || "w",
-    castling: castling || "-",
-    ep: ep === "-" || !ep ? -1 : sqToIdx(ep),
-    half: Number(half || 0),
-    full: Number(full || 1),
-    wKingMoved: false,
-    bKingMoved: false
-  };
-}
-
-function toFEN(st, short = false) {
-  let s = "";
-  for (let r = 0; r < 8; r++) {
-    let empty = 0;
-    for (let c = 0; c < 8; c++) {
-      const p = st.board[r * 8 + c];
-      if (!p) empty++;
-      else {
-        if (empty) { s += empty; empty = 0; }
-        s += p.color === "w" ? p.type.toUpperCase() : p.type;
-      }
-    }
-    if (empty) s += empty;
-    if (r < 7) s += "/";
-  }
-  if (short) return `${s} ${st.turn}`;
-  const epStr = st.ep >= 0 ? idxToSq(st.ep) : "-";
-  return `${s} ${st.turn} ${st.castling || "-"} ${epStr} ${st.half} ${st.full}`;
-}
-
-function cloneState(st) {
-  return {
-    board: st.board.map(p => p ? { color:p.color, type:p.type } : null),
-    turn: st.turn,
-    castling: st.castling,
-    ep: st.ep,
-    half: st.half,
-    full: st.full,
-    wKingMoved: st.wKingMoved,
-    bKingMoved: st.bKingMoved
-  };
-}
-
-function sqToIdx(sq) {
-  const f = FILES.indexOf(sq[0]);
-  const r = 8 - Number(sq[1]);
-  return r * 8 + f;
-}
-function idxToSq(i) {
-  const r = Math.floor(i / 8), c = i % 8;
-  return FILES[c] + (8 - r);
-}
-
-function isAttacked(st, idx, byColor) {
-  const r = Math.floor(idx / 8), c = idx % 8;
-  const pr = byColor === "w" ? r + 1 : r - 1;
-  if (pr >= 0 && pr < 8) {
-    if (c > 0) { const p = st.board[pr*8+c-1]; if (p && p.color === byColor && p.type === "p") return true; }
-    if (c < 7) { const p = st.board[pr*8+c+1]; if (p && p.color === byColor && p.type === "p") return true; }
-  }
-  for (const [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) {
-    const nr = r+dr, nc = c+dc;
-    if (nr>=0 && nr<8 && nc>=0 && nc<8) {
-      const p = st.board[nr*8+nc];
-      if (p && p.color === byColor && p.type === "n") return true;
-    }
-  }
-  for (let dr=-1; dr<=1; dr++) for (let dc=-1; dc<=1; dc++) {
-    if (!dr && !dc) continue;
-    const nr = r+dr, nc = c+dc;
-    if (nr>=0 && nr<8 && nc>=0 && nc<8) {
-      const p = st.board[nr*8+nc];
-      if (p && p.color === byColor && p.type === "k") return true;
-    }
-  }
-  for (const [dr, dc] of [[-1,0],[1,0],[0,-1],[0,1]]) {
-    let nr = r+dr, nc = c+dc;
-    while (nr>=0 && nr<8 && nc>=0 && nc<8) {
-      const p = st.board[nr*8+nc];
-      if (p) {
-        if (p.color === byColor && (p.type === "r" || p.type === "q")) return true;
-        break;
-      }
-      nr+=dr; nc+=dc;
-    }
-  }
-  for (const [dr, dc] of [[-1,-1],[-1,1],[1,-1],[1,1]]) {
-    let nr = r+dr, nc = c+dc;
-    while (nr>=0 && nr<8 && nc>=0 && nc<8) {
-      const p = st.board[nr*8+nc];
-      if (p) {
-        if (p.color === byColor && (p.type === "b" || p.type === "q")) return true;
-        break;
-      }
-      nr+=dr; nc+=dc;
-    }
-  }
-  return false;
-}
-
-function findKing(st, color) {
-  for (let i = 0; i < 64; i++) {
-    const p = st.board[i];
-    if (p && p.color === color && p.type === "k") return i;
-  }
-  return -1;
-}
-
-function inCheck(st, color) {
-  const k = findKing(st, color);
-  if (k < 0) return false;
-  return isAttacked(st, k, color === "w" ? "b" : "w");
-}
-
-function genLegalMoves(st, capturesOnly = false) {
-  const moves = [];
-  const us = st.turn, them = us === "w" ? "b" : "w";
-
-  for (let i = 0; i < 64; i++) {
-    const p = st.board[i];
-    if (!p || p.color !== us) continue;
-    const r = Math.floor(i / 8), c = i % 8;
-
-    const pushMove = (to, promo = null, epCap = false, castle = null) => {
-      const isCap = !!st.board[to] || epCap;
-      if (capturesOnly && !isCap && !promo) return;
-      const ns = applyRawMove(st, { from:i, to, promo, epCap, castle });
-      if (!inCheck(ns, us)) moves.push({ from:i, to, promo, epCap, castle });
-    };
-
-    if (p.type === "p") {
-      const dir = us === "w" ? -1 : 1;
-      const startR = us === "w" ? 6 : 1;
-      const promoR = us === "w" ? 0 : 7;
-      const r1 = r + dir;
-      if (r1 >= 0 && r1 < 8) {
-        if (!st.board[r1*8+c]) {
-          if (r1 === promoR) for (const pr of ["q","r","b","n"]) pushMove(r1*8+c, pr);
-          else if (!capturesOnly) {
-            pushMove(r1*8+c);
-            const r2 = r + 2*dir;
-            if (r === startR && !st.board[r2*8+c]) pushMove(r2*8+c);
-          }
-        }
-        for (const dc of [-1, 1]) {
-          const nc = c + dc;
-          if (nc < 0 || nc > 7) continue;
-          const ti = r1*8+nc;
-          const t = st.board[ti];
-          if (t && t.color === them) {
-            if (r1 === promoR) for (const pr of ["q","r","b","n"]) pushMove(ti, pr);
-            else pushMove(ti);
-          } else if (ti === st.ep) {
-            pushMove(ti, null, true);
-          }
-        }
-      }
-    } else if (p.type === "n") {
-      for (const [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) {
-        const nr=r+dr, nc=c+dc;
-        if (nr>=0 && nr<8 && nc>=0 && nc<8) {
-          const t = st.board[nr*8+nc];
-          if (!t || t.color === them) pushMove(nr*8+nc);
-        }
-      }
-    } else if (p.type === "b" || p.type === "r" || p.type === "q") {
-      const dirs = [];
-      if (p.type !== "r") dirs.push([-1,-1],[-1,1],[1,-1],[1,1]);
-      if (p.type !== "b") dirs.push([-1,0],[1,0],[0,-1],[0,1]);
-      for (const [dr, dc] of dirs) {
-        let nr=r+dr, nc=c+dc;
-        while (nr>=0 && nr<8 && nc>=0 && nc<8) {
-          const t = st.board[nr*8+nc];
-          if (!t) pushMove(nr*8+nc);
-          else { if (t.color === them) pushMove(nr*8+nc); break; }
-          nr+=dr; nc+=dc;
-        }
-      }
-    } else if (p.type === "k") {
-      for (let dr=-1; dr<=1; dr++) for (let dc=-1; dc<=1; dc++) {
-        if (!dr && !dc) continue;
-        const nr=r+dr, nc=c+dc;
-        if (nr>=0 && nr<8 && nc>=0 && nc<8) {
-          const t = st.board[nr*8+nc];
-          if (!t || t.color === them) pushMove(nr*8+nc);
-        }
-      }
-      if (!capturesOnly && !inCheck(st, us)) {
-        if (us === "w" && i === 60) {
-          if (st.castling.includes("K") && !st.board[61] && !st.board[62] && !isAttacked(st,61,"b") && !isAttacked(st,62,"b")) pushMove(62,null,false,"K");
-          if (st.castling.includes("Q") && !st.board[59] && !st.board[58] && !st.board[57] && !isAttacked(st,59,"b") && !isAttacked(st,58,"b")) pushMove(58,null,false,"Q");
-        }
-        if (us === "b" && i === 4) {
-          if (st.castling.includes("k") && !st.board[5] && !st.board[6] && !isAttacked(st,5,"w") && !isAttacked(st,6,"w")) pushMove(6,null,false,"k");
-          if (st.castling.includes("q") && !st.board[3] && !st.board[2] && !st.board[1] && !isAttacked(st,3,"w") && !isAttacked(st,2,"w")) pushMove(2,null,false,"q");
-        }
-      }
-    }
-  }
-  return moves;
-}
-
-function applyRawMove(st, m) {
-  const ns = cloneState(st);
-  const p = ns.board[m.from];
-  const cap = ns.board[m.to];
-  ns.board[m.from] = null;
-  ns.ep = -1;
-
-  if (m.epCap) {
-    const capIdx = p.color === "w" ? m.to + 8 : m.to - 8;
-    ns.board[capIdx] = null;
-  }
-  if (m.castle === "K") { ns.board[61] = ns.board[63]; ns.board[63] = null; }
-  if (m.castle === "Q") { ns.board[59] = ns.board[56]; ns.board[56] = null; }
-  if (m.castle === "k") { ns.board[5] = ns.board[7]; ns.board[7] = null; }
-  if (m.castle === "q") { ns.board[3] = ns.board[0]; ns.board[0] = null; }
-
-  ns.board[m.to] = m.promo ? { color:p.color, type:m.promo } : p;
-
-  if (p.type === "p" && Math.abs(m.to - m.from) === 16) {
-    ns.ep = (m.from + m.to) / 2;
-  }
-  if (p.type === "k") {
-    if (p.color === "w") { ns.castling = ns.castling.replace(/[KQ]/g,""); ns.wKingMoved = true; }
-    else { ns.castling = ns.castling.replace(/[kq]/g,""); ns.bKingMoved = true; }
-  }
-  if (m.from === 63 || m.to === 63) ns.castling = ns.castling.replace("K","");
-  if (m.from === 56 || m.to === 56) ns.castling = ns.castling.replace("Q","");
-  if (m.from === 7 || m.to === 7) ns.castling = ns.castling.replace("k","");
-  if (m.from === 0 || m.to === 0) ns.castling = ns.castling.replace("q","");
-  if (!ns.castling) ns.castling = "-";
-
-  ns.half = (p.type === "p" || cap || m.epCap) ? 0 : st.half + 1;
-  if (st.turn === "b") ns.full++;
-  ns.turn = st.turn === "w" ? "b" : "w";
-  return ns;
-}
-
-function toSAN(st, m, ns) {
-  if (m.castle === "K" || m.castle === "k") return "O-O" + (inCheck(ns, ns.turn) ? "+" : "");
-  if (m.castle === "Q" || m.castle === "q") return "O-O-O" + (inCheck(ns, ns.turn) ? "+" : "");
-  const p = st.board[m.from];
-  const isCap = !!st.board[m.to] || m.epCap;
-  let s = "";
-  if (p.type !== "p") s += p.type.toUpperCase();
-  else if (isCap) s += FILES[m.from % 8];
-  if (isCap) s += "x";
-  s += idxToSq(m.to);
-  if (m.promo) s += "=" + m.promo.toUpperCase();
-  const oppMoves = genLegalMoves(ns);
-  if (inCheck(ns, ns.turn)) s += oppMoves.length === 0 ? "#" : "+";
-  return s;
-}
-
-/* =========================
-   4. STRONG LOCAL EVALUATOR + QUIESCENCE
-========================= */
-const CENTER = new Set([27,28,35,36]);
-const NEAR_CENTER = new Set([18,19,20,21,26,29,34,37,42,43,44,45]);
-
-function evalPos(st) {
-  let score = 0;
-  let matTotal = 0;
-  let wMinorDev = 0, bMinorDev = 0;
-  let wK = -1, bK = -1;
-
-  for (let i = 0; i < 64; i++) {
-    const p = st.board[i];
-    if (!p) continue;
-    const r = Math.floor(i / 8), c = i % 8;
-    const val = PIECE_VAL[p.type];
-    if (p.type !== "k") matTotal += val;
-
-    let pst = 0;
-    if (p.type === "p") {
-      const adv = p.color === "w" ? (6 - r) : (r - 1);
-      pst = adv * 12 + (CENTER.has(i) ? 32 : NEAR_CENTER.has(i) ? 14 : 0);
-    } else if (p.type === "n") {
-      pst = CENTER.has(i) ? 36 : NEAR_CENTER.has(i) ? 18 : (c===0||c===7||r===0||r===7 ? -26 : 0);
-      if (p.color === "w" && i !== 57 && i !== 62) wMinorDev++;
-      if (p.color === "b" && i !== 1 && i !== 6) bMinorDev++;
-    } else if (p.type === "b") {
-      pst = NEAR_CENTER.has(i) ? 22 : CENTER.has(i) ? 26 : 0;
-      if (p.color === "w" && i !== 58 && i !== 61) wMinorDev++;
-      if (p.color === "b" && i !== 2 && i !== 5) bMinorDev++;
-    } else if (p.type === "r") {
-      pst = (r === 1 || r === 6) ? 20 : 0;
-    } else if (p.type === "k") {
-      if (p.color === "w") wK = i;
-      else bK = i;
-    }
-    score += p.color === "w" ? (val + pst) : -(val + pst);
-  }
-
-  const isEndgame = matTotal < 2600;
-  if (!isEndgame) {
-    if (wK === 62 || wK === 58) score += 65;
-    else if (wK !== 60) {
-      const wRow = Math.floor(wK / 8);
-      score -= 105 + (7 - wRow) * 55;
-    }
-    if (bK === 6 || bK === 2) score -= 65;
-    else if (bK !== 4) {
-      const bRow = Math.floor(bK / 8);
-      score += 105 + bRow * 55;
-    }
-    score += (wMinorDev - bMinorDev) * 18;
-  } else {
-    const wDist = Math.abs(Math.floor(wK/8) - 3.5) + Math.abs((wK%8) - 3.5);
-    const bDist = Math.abs(Math.floor(bK/8) - 3.5) + Math.abs((bK%8) - 3.5);
-    score += (bDist - wDist) * 16;
-  }
-
-  return score;
-}
-
-function scoreMoveOrder(st, m) {
-  const cap = st.board[m.to];
-  let s = 0;
-  if (cap) s += 10 * PIECE_VAL[cap.type] - PIECE_VAL[st.board[m.from].type];
-  if (m.promo) s += 850;
-  if (m.castle) s += 150;
-  return s;
-}
-
-function quiescence(st, alpha, beta, qDepth) {
-  const standPat = st.turn === "w" ? evalPos(st) : -evalPos(st);
-  if (qDepth <= 0) return standPat;
-  if (standPat >= beta) return beta;
-  if (alpha < standPat) alpha = standPat;
-
-  const caps = genLegalMoves(st, true);
-  caps.sort((a,b) => scoreMoveOrder(st,b) - scoreMoveOrder(st,a));
-  for (const m of caps) {
-    const ns = applyRawMove(st, m);
-    const score = -quiescence(ns, -beta, -alpha, qDepth - 1);
-    if (score >= beta) return beta;
-    if (score > alpha) alpha = score;
-  }
-  return alpha;
-}
-
-function negamax(st, depth, alpha, beta) {
-  const moves = genLegalMoves(st);
-  if (moves.length === 0) {
-    if (inCheck(st, st.turn)) return -19000 - depth * 10;
-    return 0;
-  }
-  if (depth === 0) return quiescence(st, alpha, beta, 3);
-  moves.sort((a,b) => scoreMoveOrder(st,b) - scoreMoveOrder(st,a));
-  let best = -Infinity;
-  for (const m of moves) {
-    const ns = applyRawMove(st, m);
-    const val = -negamax(ns, depth - 1, -beta, -alpha);
-    if (val > best) best = val;
-    if (val > alpha) alpha = val;
-    if (alpha >= beta) break;
-  }
-  return best;
-}
-
-function getBestMoves(st, depth = 2, topN = 3) {
-  const moves = genLegalMoves(st);
-  if (moves.length === 0) return [];
-  const scored = moves.map(m => {
-    const ns = applyRawMove(st, m);
-    const val = -negamax(ns, depth - 1, -25000, 25000);
-    return { move: m, score: val, san: toSAN(st, m, ns) };
-  });
-  scored.sort((a,b) => b.score - a.score);
-  return scored.slice(0, topN);
-}
-
-/* =========================
-   4B. SILENT STOCKFISH WORKER (Strongest Available on GitHub Pages)
-========================= */
-let sfWorker = null;
-let sfReady = false;
-
-function initHiddenEngine() {
-  if (sfWorker) return;
-  try {
-    const blob = new Blob([
-      `importScripts('https://cdn.jsdelivr.net/npm/stockfish.js@10.0.2/stockfish.js');`
-    ], { type: "application/javascript" });
-    sfWorker = new Worker(URL.createObjectURL(blob));
-    sfWorker.postMessage("uci");
-    sfWorker.onmessage = e => {
-      if (e.data === "uciok") sfReady = true;
-    };
-    sfWorker.onerror = () => { sfReady = false; sfWorker = null; };
-  } catch (err) {
-    sfReady = false;
-  }
-}
-
-function evalWithSF(fen, depth = 11) {
-  return new Promise(resolve => {
-    if (!sfWorker || !sfReady) return resolve(null);
-    let bestMove = null;
-    let scoreCp = 0;
-    let timer = setTimeout(() => {
-      sfWorker.removeEventListener("message", handler);
-      resolve(null);
-    }, 3500);
-
-    function handler(e) {
-      const line = String(e.data || "");
-      if (line.includes("score cp")) {
-        const m = line.match(/score cp (-?\d+)/);
-        if (m) scoreCp = parseInt(m[1], 10);
-      } else if (line.includes("score mate")) {
-        const m = line.match(/score mate (-?\d+)/);
-        if (m) {
-          const pl = parseInt(m[1], 10);
-          scoreCp = pl >= 0 ? (19000 - pl * 10) : (-19000 - pl * 10);
-        }
-      }
-      if (line.startsWith("bestmove")) {
-        clearTimeout(timer);
-        const parts = line.split(" ");
-        bestMove = parts[1];
-        sfWorker.removeEventListener("message", handler);
-        resolve({ bestMove, scoreCp });
-      }
-    }
-    sfWorker.addEventListener("message", handler);
-    sfWorker.postMessage("position fen " + fen);
-    sfWorker.postMessage("go depth " + depth);
-  });
-}
-
-function cpToWinPct(cp) {
-  return 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1);
-}
-
-/* Realistic exponential move accuracy formula (prevents inflated 99% scores) */
-function moveAccuracyFromDrop(winDrop) {
-  if (winDrop <= 0.15) return 100;
-  const raw = 103.1668 * Math.exp(-0.04354 * winDrop) - 3.1669;
-  return Math.max(0, Math.min(100, raw));
-}
-
-function formatEval(cpWhite) {
-  if (Math.abs(cpWhite) > 15000) {
-    const sign = cpWhite > 0 ? "M" : "-M";
-    return sign + Math.max(1, Math.round((19500 - Math.abs(cpWhite)) / 20));
-  }
-  const v = cpWhite / 100;
-  return (v > 0 ? "+" : "") + v.toFixed(1);
-}
-
-/* =========================
-   5. AUDIO
-========================= */
+/* Audio */
 let audioCtx = null;
 function playSnd(type) {
   if (!settings.sound) return;
   try {
     if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    const o = audioCtx.createOscillator();
-    const g = audioCtx.createGain();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain(), now = audioCtx.currentTime;
     o.connect(g); g.connect(audioCtx.destination);
-    const now = audioCtx.currentTime;
     if (type === "capture") {
-      o.frequency.setValueAtTime(190, now);
-      o.frequency.exponentialRampToValueAtTime(70, now + 0.09);
-      g.gain.setValueAtTime(0.22, now);
-      g.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+      o.frequency.setValueAtTime(190, now); o.frequency.exponentialRampToValueAtTime(70, now + 0.09);
+      g.gain.setValueAtTime(0.22, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
     } else if (type === "check") {
-      o.frequency.setValueAtTime(520, now);
-      o.frequency.exponentialRampToValueAtTime(340, now + 0.12);
-      g.gain.setValueAtTime(0.16, now);
-      g.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+      o.frequency.setValueAtTime(520, now); o.frequency.exponentialRampToValueAtTime(340, now + 0.12);
+      g.gain.setValueAtTime(0.16, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
     } else {
-      o.frequency.setValueAtTime(310, now);
-      o.frequency.exponentialRampToValueAtTime(160, now + 0.06);
-      g.gain.setValueAtTime(0.14, now);
-      g.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+      o.frequency.setValueAtTime(310, now); o.frequency.exponentialRampToValueAtTime(160, now + 0.06);
+      g.gain.setValueAtTime(0.14, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
     }
     o.start(now); o.stop(now + 0.15);
   } catch (e) {}
 }
 
-/* =========================
-   6. SVG PIECES
-========================= */
+/* Pieces */
 function pieceSVG(color, type) {
   const style = settings.pieceStyle;
-  let fill = color === "w" ? "#ffffff" : "#222222";
-  let stroke = color === "w" ? "#222222" : "#000000";
-  let inner = color === "w" ? "#222222" : "#e8e8e8";
+  let fill = color === "w" ? "#fff" : "#222", stroke = color === "w" ? "#222" : "#000", inner = color === "w" ? "#222" : "#e8e8e8";
   if (style === "ivory") { fill = color === "w" ? "#f5ecd7" : "#1f1d1b"; stroke = color === "w" ? "#3e3528" : "#000"; }
   if (style === "gold") { fill = color === "w" ? "#f7e8c3" : "#4a3728"; stroke = "#1e1610"; inner = color === "w" ? "#6b5028" : "#e5c17d"; }
-  if (style === "minimal") { stroke = color === "w" ? "#444" : "#111"; }
   const sw = style === "bold" ? "2.4" : "1.6";
-
   const paths = {
     p: `<path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`,
     r: `<path d="M9 39h27v-3H9v3zm3-3v-4h21v4H12zm-1-22V9h4v2h5V9h5v2h5V9h4v5l-3 3v12.5l3 2.5H11l3-2.5V17l-3-3z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/><path d="M14 16.5h17M14 29.5h17" stroke="${inner}" stroke-width="1.3" fill="none"/>`,
@@ -1769,9 +187,55 @@ function pieceSVG(color, type) {
   return `<svg viewBox="0 0 45 45">${paths[type]}</svg>`;
 }
 
-/* =========================
-   7. BOARD RENDERING & SMOOTH ANIMATION
-========================= */
+/* Online P2P */
+function hostOnlineGame() {
+  if (typeof Peer === "undefined") { onlineStatus = "PeerJS unavailable"; renderPanel(); return; }
+  onlineRoomCode = "BC" + Math.random().toString(36).substring(2, 7).toUpperCase();
+  onlineStatus = "Creating room...";
+  renderPanel();
+  if (peer) peer.destroy();
+  peer = new Peer(onlineRoomCode);
+  peer.on("open", () => { onlineStatus = "Share this code with a friend:"; renderPanel(); });
+  peer.on("connection", c => {
+    conn = c; userSide = "w"; flipped = false;
+    setupOnlineConn(); startNewGame();
+  });
+  peer.on("error", () => { onlineStatus = "Connection error. Try again."; renderPanel(); });
+}
+
+function joinOnlineGame(code) {
+  const clean = (code || "").trim().toUpperCase();
+  if (!clean || typeof Peer === "undefined") return;
+  onlineStatus = "Connecting...";
+  renderPanel();
+  if (peer) peer.destroy();
+  peer = new Peer();
+  peer.on("open", () => {
+    conn = peer.connect(clean); userSide = "b"; flipped = true;
+    onlineRoomCode = clean; setupOnlineConn();
+  });
+  peer.on("error", () => { onlineStatus = "Could not connect to room."; renderPanel(); });
+}
+
+function setupOnlineConn() {
+  conn.on("open", () => {
+    onlineStatus = "Connected live!";
+    if (userSide === "b") startNewGame();
+    else renderPanel();
+  });
+  conn.on("data", data => {
+    if (data && data.type === "move") {
+      const m = genLegalMoves(state).find(x => x.from === data.from && x.to === data.to && (x.promo || null) === (data.promo || null));
+      if (m) executeMove(m, true, false);
+    } else if (data && data.type === "resign") {
+      const w = userSide === "w" ? "White" : "Black";
+      finishGame(`${w} Wins`, "opponent resigned", w === "White" ? "1-0" : "0-1");
+    }
+  });
+  conn.on("close", () => { onlineStatus = "Opponent disconnected"; renderPanel(); });
+}
+
+/* Board & Animation */
 const boardEl = document.getElementById("board");
 const arrowLayer = document.getElementById("arrow-layer");
 
@@ -1781,155 +245,81 @@ function applyTheme() {
   document.documentElement.style.setProperty("--sq-dark", t.dark);
 }
 
-function getSquareRect(idx) {
-  const el = boardEl.querySelector(`.sq[data-idx="${idx}"]`);
-  return el ? el.getBoundingClientRect() : null;
-}
-
 function animatePieceSlide(fromIdx, toIdx, piece) {
-  const r1 = getSquareRect(fromIdx);
-  const r2 = getSquareRect(toIdx);
+  const r1 = boardEl.querySelector(`.sq[data-idx="${fromIdx}"]`)?.getBoundingClientRect();
+  const r2 = boardEl.querySelector(`.sq[data-idx="${toIdx}"]`)?.getBoundingClientRect();
   if (!r1 || !r2 || !piece) return;
   const ghost = document.createElement("div");
   ghost.className = "slide-ghost";
-  ghost.style.width = r1.width * 0.88 + "px";
-  ghost.style.height = r1.height * 0.88 + "px";
-  ghost.style.left = (r1.left + r1.width * 0.06) + "px";
-  ghost.style.top = (r1.top + r1.height * 0.06) + "px";
+  ghost.style.width = r1.width * 0.88 + "px"; ghost.style.height = r1.height * 0.88 + "px";
+  ghost.style.left = (r1.left + r1.width * 0.06) + "px"; ghost.style.top = (r1.top + r1.height * 0.06) + "px";
   ghost.innerHTML = pieceSVG(piece.color, piece.type);
   document.body.appendChild(ghost);
-  const targetPieceEl = boardEl.querySelector(`.sq[data-idx="${toIdx}"] .piece-el`);
-  if (targetPieceEl) targetPieceEl.style.opacity = "0";
-  requestAnimationFrame(() => {
-    const dx = r2.left - r1.left;
-    const dy = r2.top - r1.top;
-    ghost.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
-  });
-  setTimeout(() => {
-    ghost.remove();
-    if (targetPieceEl) targetPieceEl.style.opacity = "1";
-  }, 290);
+  const tEl = boardEl.querySelector(`.sq[data-idx="${toIdx}"] .piece-el`);
+  if (tEl) tEl.style.opacity = "0";
+  requestAnimationFrame(() => { ghost.style.transform = `translate3d(${r2.left - r1.left}px, ${r2.top - r1.top}px, 0)`; });
+  setTimeout(() => { ghost.remove(); if (tEl) tEl.style.opacity = "1"; }, 280);
 }
 
 function renderBoard(badgeObj = null) {
   boardEl.querySelectorAll(".sq").forEach(n => n.remove());
-  const wCheck = inCheck(state, "w") ? findKing(state, "w") : -1;
-  const bCheck = inCheck(state, "b") ? findKing(state, "b") : -1;
-  const legalTargets = new Set(legalForSelected.map(m => m.to));
+  const wChk = inCheck(state, "w") ? findKing(state, "w") : -1;
+  const bChk = inCheck(state, "b") ? findKing(state, "b") : -1;
+  const targets = new Set(legalForSelected.map(m => m.to));
 
   for (let pos = 0; pos < 64; pos++) {
     const r = Math.floor(pos / 8), c = pos % 8;
-    const idx = flipped ? (63 - pos) : pos;
-    const origR = Math.floor(idx / 8), origC = idx % 8;
-    const isLight = (origR + origC) % 2 === 0;
-
+    const idx = flipped ? 63 - pos : pos;
+    const or = Math.floor(idx / 8), oc = idx % 8;
     const sq = document.createElement("div");
-    sq.className = `sq ${isLight ? "light" : "dark"}`;
+    sq.className = `sq ${(or + oc) % 2 === 0 ? "light" : "dark"}`;
     sq.dataset.idx = idx;
-
     if (lastMove && (lastMove.from === idx || lastMove.to === idx)) sq.classList.add("last-move");
     if (selectedSq === idx) sq.classList.add("selected");
-    if (idx === wCheck || idx === bCheck) sq.classList.add("in-check");
+    if (idx === wChk || idx === bChk) sq.classList.add("in-check");
     if (rightMarks.has(idx)) sq.classList.add("rm-mark");
 
     if (settings.coords) {
-      if (c === 0) {
-        const rk = document.createElement("span");
-        rk.className = "coord-rank";
-        rk.textContent = 8 - origR;
-        sq.appendChild(rk);
-      }
-      if (r === 7) {
-        const fl = document.createElement("span");
-        fl.className = "coord-file";
-        fl.textContent = FILES[origC];
-        sq.appendChild(fl);
-      }
+      if (c === 0) { const rk = document.createElement("span"); rk.className = "coord-rank"; rk.textContent = 8 - or; sq.appendChild(rk); }
+      if (r === 7) { const fl = document.createElement("span"); fl.className = "coord-file"; fl.textContent = FILES[oc]; sq.appendChild(fl); }
     }
-
     const p = state.board[idx];
-    if (p) {
-      const pe = document.createElement("div");
-      pe.className = "piece-el";
-      pe.innerHTML = pieceSVG(p.color, p.type);
-      sq.appendChild(pe);
-    }
-
-    if (settings.hints && legalTargets.has(idx)) {
-      const h = document.createElement("div");
-      h.className = p ? "hint-ring" : "hint-dot";
-      sq.appendChild(h);
-    }
-
-    if (badgeObj && badgeObj.sq === idx) {
-      const b = document.createElement("div");
-      b.className = "badge-el";
-      b.style.background = badgeObj.color;
-      b.textContent = badgeObj.sym;
-      sq.appendChild(b);
-    }
+    if (p) { const pe = document.createElement("div"); pe.className = "piece-el"; pe.innerHTML = pieceSVG(p.color, p.type); sq.appendChild(pe); }
+    if (settings.hints && targets.has(idx)) { const h = document.createElement("div"); h.className = p ? "hint-ring" : "hint-dot"; sq.appendChild(h); }
+    if (badgeObj && badgeObj.sq === idx) { const b = document.createElement("div"); b.className = "badge-el"; b.style.background = badgeObj.color; b.textContent = badgeObj.sym; sq.appendChild(b); }
 
     sq.addEventListener("pointerdown", onSquarePointerDown);
-    sq.addEventListener("contextmenu", e => {
-      e.preventDefault();
-      if (rightMarks.has(idx)) rightMarks.delete(idx);
-      else rightMarks.add(idx);
-      renderBoard(badgeObj);
-    });
+    sq.addEventListener("contextmenu", e => { e.preventDefault(); rightMarks.has(idx) ? rightMarks.delete(idx) : rightMarks.add(idx); renderBoard(badgeObj); });
     boardEl.insertBefore(sq, arrowLayer);
   }
-
   renderArrows();
-  updateCapturedAndPlayers();
-  updateEvalBarVisibility();
+  updatePlayersUI();
+  updateEvalBar();
 }
 
 function renderArrows() {
   arrowLayer.innerHTML = `<defs>
-    <marker id="ah-red" markerWidth="4" markerHeight="4" refX="2.5" refY="2" orient="auto">
-      <path d="M0,0 L4,2 L0,4 Z" fill="#e05a5a"/>
-    </marker>
-    <marker id="ah-blue" markerWidth="4" markerHeight="4" refX="2.5" refY="2" orient="auto">
-      <path d="M0,0 L4,2 L0,4 Z" fill="#5c8bb0"/>
-    </marker>
+    <marker id="ah-red" markerWidth="4" markerHeight="4" refX="2.5" refY="2" orient="auto"><path d="M0,0 L4,2 L0,4 Z" fill="#e05a5a"/></marker>
+    <marker id="ah-blue" markerWidth="4" markerHeight="4" refX="2.5" refY="2" orient="auto"><path d="M0,0 L4,2 L0,4 Z" fill="#5c8bb0"/></marker>
   </defs>`;
-  const center = idx => {
-    const pos = flipped ? 63 - idx : idx;
-    const r = Math.floor(pos / 8), c = pos % 8;
-    return [c * 100 + 50, r * 100 + 50];
-  };
+  const ctr = i => { const p = flipped ? 63 - i : i; return [(p % 8) * 100 + 50, Math.floor(p / 8) * 100 + 50]; };
   for (const a of arrows) {
-    const [x1, y1] = center(a.from);
-    const [x2, y2] = center(a.to);
-    const dx = x2 - x1, dy = y2 - y1;
-    const len = Math.hypot(dx, dy) || 1;
-    const ex = x2 - (dx / len) * 26, ey = y2 - (dy / len) * 26;
-    const col = a.color === "blue" ? "#5c8bb0" : "#e05a5a";
-    const mId = a.color === "blue" ? "ah-blue" : "ah-red";
-    const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
-    line.setAttribute("x1", x1); line.setAttribute("y1", y1);
-    line.setAttribute("x2", ex); line.setAttribute("y2", ey);
-    line.setAttribute("stroke", col);
-    line.setAttribute("stroke-width", "16");
-    line.setAttribute("stroke-linecap", "round");
-    line.setAttribute("opacity", "0.8");
-    line.setAttribute("marker-end", `url(#${mId})`);
-    arrowLayer.appendChild(line);
+    const [x1, y1] = ctr(a.from), [x2, y2] = ctr(a.to), dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1;
+    const l = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    l.setAttribute("x1", x1); l.setAttribute("y1", y1);
+    l.setAttribute("x2", x2 - (dx / len) * 26); l.setAttribute("y2", y2 - (dy / len) * 26);
+    l.setAttribute("stroke", a.color === "blue" ? "#5c8bb0" : "#e05a5a");
+    l.setAttribute("stroke-width", "16"); l.setAttribute("stroke-linecap", "round"); l.setAttribute("opacity", "0.82");
+    l.setAttribute("marker-end", `url(#${a.color === "blue" ? "ah-blue" : "ah-red"})`);
+    arrowLayer.appendChild(l);
   }
 }
 
-/* =========================
-   8. DRAG & DROP + CLICK TO MOVE
-========================= */
+/* Drag & Click */
 let dragState = null;
-
-function canUserMovePiece(p) {
+function canMove(p) {
   if (!p) return false;
-  if (appView === "play") {
-    if (!gameActive) return false;
-    if (gameMode === "local") return p.color === state.turn;
-    return p.color === userSide && state.turn === userSide;
-  }
+  if (appView === "play") return gameActive && (gameMode === "local" ? p.color === state.turn : p.color === userSide && state.turn === userSide);
   if (appView === "analysis") return p.color === state.turn;
   if (appView === "learn" && activeLesson) return p.color === state.turn;
   return false;
@@ -1937,951 +327,511 @@ function canUserMovePiece(p) {
 
 function onSquarePointerDown(e) {
   if (e.button === 2) return;
-  const idx = Number(e.currentTarget.dataset.idx);
-  const p = state.board[idx];
+  const idx = Number(e.currentTarget.dataset.idx), p = state.board[idx];
   rightMarks.clear();
-
   if (selectedSq !== null) {
-    const match = legalForSelected.find(m => m.to === idx);
-    if (match) {
-      selectedSq = null; legalForSelected = [];
-      attemptUserMove(match, true);
-      return;
-    }
+    const m = legalForSelected.find(x => x.to === idx);
+    if (m) { selectedSq = null; legalForSelected = []; attemptMove(m, true); return; }
   }
-
-  if (!canUserMovePiece(p)) {
-    selectedSq = null; legalForSelected = [];
-    renderBoard();
-    return;
-  }
-
+  if (!canMove(p)) { selectedSq = null; legalForSelected = []; renderBoard(); return; }
   selectedSq = idx;
-  legalForSelected = genLegalMoves(state).filter(m => m.from === idx);
+  legalForSelected = genLegalMoves(state).filter(x => x.from === idx);
   renderBoard();
 
-  const sqEl = boardEl.querySelector(`.sq[data-idx="${idx}"]`);
-  const rect = sqEl.getBoundingClientRect();
-  const ghost = document.createElement("div");
-  ghost.className = "drag-ghost";
-  ghost.style.width = rect.width + "px";
-  ghost.style.height = rect.height + "px";
-  ghost.style.left = e.clientX + "px";
-  ghost.style.top = e.clientY + "px";
+  const sqEl = boardEl.querySelector(`.sq[data-idx="${idx}"]`), rect = sqEl.getBoundingClientRect();
+  const ghost = document.createElement("div"); ghost.className = "drag-ghost";
+  ghost.style.width = rect.width + "px"; ghost.style.height = rect.height + "px";
+  ghost.style.left = e.clientX + "px"; ghost.style.top = e.clientY + "px";
   ghost.innerHTML = pieceSVG(p.color, p.type);
   document.body.appendChild(ghost);
-
-  const origPe = sqEl.querySelector(".piece-el");
-  if (origPe) origPe.style.opacity = "0.2";
-
+  const origPe = sqEl.querySelector(".piece-el"); if (origPe) origPe.style.opacity = "0.2";
   dragState = { from: idx, ghost, origPe };
   window.addEventListener("pointermove", onDragMove);
   window.addEventListener("pointerup", onDragEnd);
 }
 
-function onDragMove(e) {
-  if (!dragState) return;
-  dragState.ghost.style.left = e.clientX + "px";
-  dragState.ghost.style.top = e.clientY + "px";
-}
-
+function onDragMove(e) { if (dragState) { dragState.ghost.style.left = e.clientX + "px"; dragState.ghost.style.top = e.clientY + "px"; } }
 function onDragEnd(e) {
   if (!dragState) return;
   window.removeEventListener("pointermove", onDragMove);
   window.removeEventListener("pointerup", onDragEnd);
-
-  const { from, ghost, origPe } = dragState;
-  ghost.remove();
-  if (origPe) origPe.style.opacity = "1";
-
-  const el = document.elementFromPoint(e.clientX, e.clientY);
-  const targetSq = el ? el.closest(".sq") : null;
+  const { from, ghost, origPe } = dragState; ghost.remove(); if (origPe) origPe.style.opacity = "1";
+  const target = document.elementFromPoint(e.clientX, e.clientY)?.closest(".sq");
   dragState = null;
-
-  if (targetSq) {
-    const to = Number(targetSq.dataset.idx);
-    if (to !== from) {
-      const match = legalForSelected.find(m => m.to === to);
-      if (match) {
-        selectedSq = null; legalForSelected = [];
-        attemptUserMove(match, false);
-        return;
-      }
-    }
+  if (target) {
+    const to = Number(target.dataset.idx);
+    const m = legalForSelected.find(x => x.to === to);
+    if (to !== from && m) { selectedSq = null; legalForSelected = []; attemptMove(m, false); }
   }
 }
 
-function attemptUserMove(move, shouldAnimate) {
-  const piece = state.board[move.from];
-  const promos = genLegalMoves(state).filter(m => m.from === move.from && m.to === move.to && m.promo);
-  if (promos.length > 0 && !settings.autoQueen) {
-    pendingPromo = { promos, shouldAnimate };
-    openPromoModal(piece.color);
+function attemptMove(m, anim) {
+  const promos = genLegalMoves(state).filter(x => x.from === m.from && x.to === m.to && x.promo);
+  if (promos.length && !settings.autoQueen) {
+    pendingPromo = { promos, anim };
+    const mod = document.getElementById("promo-modal"), ch = document.getElementById("promo-choices");
+    ch.innerHTML = "";
+    for (const t of ["q","r","b","n"]) {
+      const b = document.createElement("button"); b.className = "promo-btn"; b.innerHTML = pieceSVG(state.board[m.from].color, t);
+      b.onclick = () => { mod.classList.remove("open"); executeMove(pendingPromo.promos.find(x => x.promo === t), pendingPromo.anim, true); pendingPromo = null; };
+      ch.appendChild(b);
+    }
+    mod.classList.add("open");
     return;
   }
-  const chosen = promos.length > 0 ? promos.find(m => m.promo === "q") : move;
-  executeMove(chosen, shouldAnimate);
+  executeMove(promos.length ? promos.find(x => x.promo === "q") : m, anim, true);
 }
 
-function openPromoModal(color) {
-  const m = document.getElementById("promo-modal");
-  const c = document.getElementById("promo-choices");
-  c.innerHTML = "";
-  for (const t of ["q","r","b","n"]) {
-    const btn = document.createElement("button");
-    btn.className = "promo-btn";
-    btn.innerHTML = pieceSVG(color, t);
-    btn.onclick = () => {
-      m.classList.remove("open");
-      const chosen = pendingPromo.promos.find(x => x.promo === t);
-      const anim = pendingPromo.shouldAnimate;
-      pendingPromo = null;
-      executeMove(chosen, anim);
-    };
-    c.appendChild(btn);
-  }
-  m.classList.add("open");
-}
-
-function executeMove(m, shouldAnimate = true) {
+function executeMove(m, anim = true, emitOnline = true) {
   if (appView === "learn" && activeLesson && lessonMode === "practice") {
-    const expected = activeLesson.steps[lessonStep];
-    if (idxToSq(m.from) !== expected.from || idxToSq(m.to) !== expected.to) {
-      renderPanel();
-      renderBoard();
-      return;
-    }
+    const exp = activeLesson.steps[lessonStep];
+    if (idxToSq(m.from) !== exp.from || idxToSq(m.to) !== exp.to) { renderBoard(); return; }
+  }
+  const piece = state.board[m.from], fenBefore = toFEN(state), isCap = !!state.board[m.to] || m.epCap;
+  const ns = applyRawMove(state, m), san = toSAN(state, m, ns), fenAfter = toFEN(ns);
+  moveLog.push({ from: m.from, to: m.to, san, promo: m.promo, color: state.turn, fenBefore, fenAfter });
+  lastMove = { from: m.from, to: m.to };
+  state = ns; arrows = [];
+
+  if (emitOnline && gameMode === "online" && conn && conn.open) {
+    conn.send({ type: "move", from: m.from, to: m.to, promo: m.promo || null });
   }
 
-  const piece = state.board[m.from];
-  const fenBefore = toFEN(state);
-  const isCap = !!state.board[m.to] || m.epCap;
-  const ns = applyRawMove(state, m);
-  const san = toSAN(state, m, ns);
-  const fenAfter = toFEN(ns);
-
-  moveLog.push({ from:m.from, to:m.to, san, promo:m.promo, color:state.turn, fenBefore, fenAfter });
-  lastMove = { from:m.from, to:m.to };
-  state = ns;
-  arrows = [];
-
-  if (inCheck(state, state.turn)) playSnd("check");
-  else if (isCap) playSnd("capture");
-  else playSnd("move");
-
+  playSnd(inCheck(state, state.turn) ? "check" : isCap ? "capture" : "move");
   renderBoard();
-  if (shouldAnimate) animatePieceSlide(m.from, m.to, piece);
+  if (anim) animatePieceSlide(m.from, m.to, piece);
 
   if (appView === "play" && gameActive) {
-    if (gameMode === "coach" && moveLog.length > 0 && moveLog[moveLog.length-1].color === userSide) {
-      const coach = COACHES.find(x => x.id === settings.coachId) || COACHES[0];
-      lastCoachReply = coach.good;
+    if (gameMode === "coach" && moveLog[moveLog.length - 1].color === userSide) {
+      lastCoachReply = (COACHES.find(c => c.id === settings.coachId) || COACHES[0]).good;
     }
     renderPanel();
-    if (!checkGameOver()) {
-      if ((gameMode === "bot" || gameMode === "coach") && state.turn !== userSide) {
-        scheduleBotMove();
-      }
+    if (!checkGameOver() && (gameMode === "bot" || gameMode === "coach") && state.turn !== userSide) {
+      clearTimeout(botTimer);
+      botTimer = setTimeout(() => {
+        if (!gameActive || appView !== "play") return;
+        const top = getBestMoves(state, gameMode === "coach" ? 2 : selectedBot.depth, 4);
+        if (!top.length) return;
+        let pick = top[0].move;
+        if (gameMode === "bot" && selectedBot.noise > 0 && top.length > 1 && Math.random() < Math.min(0.7, selectedBot.noise / 400)) {
+          pick = top[Math.floor(Math.random() * Math.min(top.length, 3))].move;
+        }
+        executeMove(pick, true, false);
+      }, 420);
     }
   } else if (appView === "analysis") {
-    updateAnalysisEval();
-    renderPanel();
+    analysisTopLines = getBestMoves(state, 2, 3);
+    arrows = analysisTopLines[0] ? [{ from: analysisTopLines[0].move.from, to: analysisTopLines[0].move.to, color: "blue" }] : [];
+    renderArrows(); renderPanel();
   } else if (appView === "learn" && activeLesson) {
-    lessonStep++;
-    renderPanel();
+    lessonStep++; renderPanel();
     if (lessonStep < activeLesson.steps.length && lessonMode === "practice") {
       const stp = activeLesson.steps[lessonStep];
       setTimeout(() => {
-        if (appView === "learn" && activeLesson && lessonStep < activeLesson.steps.length) {
-          const opp = genLegalMoves(state).find(x => idxToSq(x.from)===stp.from && idxToSq(x.to)===stp.to);
-          if (opp) executeMove(opp, true);
-        }
+        const opp = genLegalMoves(state).find(x => idxToSq(x.from) === stp.from && idxToSq(x.to) === stp.to);
+        if (opp) executeMove(opp, true, false);
       }, 450);
     }
   }
 }
 
-function scheduleBotMove() {
-  clearTimeout(botTimer);
-  botTimer = setTimeout(() => {
-    if (!gameActive || appView !== "play") return;
-    const legal = genLegalMoves(state);
-    if (legal.length === 0) return;
-
-    const depth = gameMode === "coach" ? 2 : selectedBot.depth;
-    const top = getBestMoves(state, depth, 4);
-    let pick = top[0].move;
-    if (gameMode === "bot" && selectedBot.noise > 0 && top.length > 1) {
-      if (Math.random() < Math.min(0.65, selectedBot.noise / 350)) {
-        pick = top[Math.floor(Math.random() * Math.min(top.length, 3))].move;
-      }
-    }
-    executeMove(pick, true);
-  }, 420);
-}
-
 function checkGameOver() {
-  const legal = genLegalMoves(state);
-  let title = null, reason = null, result = "*";
-  if (legal.length === 0) {
-    if (inCheck(state, state.turn)) {
-      const winner = state.turn === "w" ? "Black" : "White";
-      title = `${winner} Wins`;
-      reason = "by Checkmate";
-      result = winner === "White" ? "1-0" : "0-1";
-    } else {
-      title = "Draw";
-      reason = "by Stalemate";
-      result = "1/2-1/2";
-    }
-  } else if (state.half >= 100) {
-    title = "Draw";
-    reason = "by 50-move rule";
-    result = "1/2-1/2";
-  }
-
-  if (title) {
-    finishGame(title, reason, result);
-    return true;
-  }
+  const leg = genLegalMoves(state);
+  let title = null, reason = null, res = "*";
+  if (leg.length === 0) {
+    if (inCheck(state, state.turn)) { const w = state.turn === "w" ? "Black" : "White"; title = `${w} Wins`; reason = "by Checkmate"; res = w === "White" ? "1-0" : "0-1"; }
+    else { title = "Draw"; reason = "by Stalemate"; res = "1/2-1/2"; }
+  } else if (state.half >= 100) { title = "Draw"; reason = "by 50-move rule"; res = "1/2-1/2"; }
+  if (title) { finishGame(title, reason, res); return true; }
   return false;
 }
 
 function finishGame(title, reason, result) {
-  gameActive = false;
-  clearInterval(clockTimer);
-  clearTimeout(botTimer);
-
-  const oppName = gameMode === "coach"
-    ? (COACHES.find(c => c.id === settings.coachId) || COACHES[0]).name
-    : gameMode === "bot" ? selectedBot.name : "Local Player";
-  const oppElo = gameMode === "coach"
-    ? (COACHES.find(c => c.id === settings.coachId) || COACHES[0]).elo
-    : gameMode === "bot" ? selectedBot.elo : userElo;
-
-  const rec = {
-    id: Date.now(),
-    date: new Date().toLocaleDateString(),
-    title: `${userSide === "w" ? "You" : oppName} vs ${userSide === "w" ? oppName : "You"}`,
-    result,
-    reason,
-    oppName,
-    oppElo,
-    moves: [...moveLog],
-    coachId: settings.coachId
-  };
-  gameHistory.unshift(rec);
-  if (gameHistory.length > 30) gameHistory.pop();
-  saveHistory();
+  gameActive = false; clearInterval(clockTimer); clearTimeout(botTimer);
+  const opp = gameMode === "coach" ? (COACHES.find(c => c.id === settings.coachId) || COACHES[0]) : gameMode === "bot" ? selectedBot : { name: gameMode === "online" ? "Online Friend" : "Local Player", elo: userElo };
+  const rec = { id: Date.now(), date: new Date().toLocaleDateString(), title: `${userSide === "w" ? "You" : opp.name} vs ${userSide === "w" ? opp.name : "You"}`, result, reason, oppName: opp.name, oppElo: opp.elo, moves: [...moveLog], coachId: settings.coachId };
+  gameHistory.unshift(rec); if (gameHistory.length > 30) gameHistory.pop(); saveHistory();
 
   if (gameMode !== "local") {
-    const score = (result === "1-0" && userSide === "w") || (result === "0-1" && userSide === "b") ? 1 : (result === "1/2-1/2" ? 0.5 : 0);
-    const exp = 1 / (1 + Math.pow(10, (oppElo - userElo) / 400));
-    userElo = Math.max(100, Math.round(userElo + 24 * (score - exp)));
+    const sc = (result === "1-0" && userSide === "w") || (result === "0-1" && userSide === "b") ? 1 : result === "1/2-1/2" ? 0.5 : 0;
+    userElo = Math.max(100, Math.round(userElo + 24 * (sc - 1 / (1 + Math.pow(10, (opp.elo - userElo) / 400)))));
     localStorage.setItem("bc_user_elo", String(userElo));
     document.getElementById("user-elo-badge").textContent = userElo;
   }
-
   document.getElementById("go-title").textContent = title;
   document.getElementById("go-reason").textContent = reason;
   document.getElementById("gameover-modal").classList.add("open");
-
-  document.getElementById("go-review-btn").onclick = () => {
-    document.getElementById("gameover-modal").classList.remove("open");
-    startReview(rec);
-  };
-  document.getElementById("go-new-btn").onclick = () => {
-    document.getElementById("gameover-modal").classList.remove("open");
-    resetToLobby();
-  };
+  document.getElementById("go-review-btn").onclick = () => { document.getElementById("gameover-modal").classList.remove("open"); startReview(rec); };
+  document.getElementById("go-new-btn").onclick = () => { document.getElementById("gameover-modal").classList.remove("open"); resetLobby(); };
 }
 
-function resetToLobby() {
-  gameActive = false;
-  clearInterval(clockTimer);
-  clearTimeout(botTimer);
-  state = startState();
-  moveLog = [];
-  lastMove = null;
-  selectedSq = null;
-  legalForSelected = [];
-  arrows = [];
-  lastCoachReply = null;
-  clocks = { w: timeControlSec, b: timeControlSec };
-  switchView("play");
+function resetLobby() {
+  gameActive = false; clearInterval(clockTimer); clearTimeout(botTimer);
+  state = startState(); moveLog = []; lastMove = null; selectedSq = null; legalForSelected = []; arrows = []; lastCoachReply = null;
+  clocks = { w: timeControlSec, b: timeControlSec }; switchView("play");
 }
 
 function startNewGame() {
-  state = startState();
-  moveLog = [];
-  lastMove = null;
-  selectedSq = null;
-  legalForSelected = [];
-  arrows = [];
-  lastCoachReply = null;
-  flipped = userSide === "b";
-  clocks = { w: timeControlSec, b: timeControlSec };
-  gameActive = true;
-
+  state = startState(); moveLog = []; lastMove = null; selectedSq = null; legalForSelected = []; arrows = []; lastCoachReply = null;
+  flipped = userSide === "b"; clocks = { w: timeControlSec, b: timeControlSec }; gameActive = true;
   clearInterval(clockTimer);
   if (timeControlSec > 0) {
     clockTimer = setInterval(() => {
       if (!gameActive || appView !== "play") return;
       clocks[state.turn] = Math.max(0, clocks[state.turn] - 1);
-      updateClocksUI();
-      if (clocks[state.turn] === 0) {
-        const w = state.turn === "w" ? "Black" : "White";
-        finishGame(`${w} Wins`, "on time", w === "White" ? "1-0" : "0-1");
-      }
+      updateClocks();
+      if (clocks[state.turn] === 0) { const w = state.turn === "w" ? "Black" : "White"; finishGame(`${w} Wins`, "on time", w === "White" ? "1-0" : "0-1"); }
     }, 1000);
   }
-  renderBoard();
-  renderPanel();
+  renderBoard(); renderPanel();
   if ((gameMode === "bot" || gameMode === "coach") && state.turn !== userSide) {
-    scheduleBotMove();
+    clearTimeout(botTimer);
+    botTimer = setTimeout(() => { const top = getBestMoves(state, 2, 2); if (top[0]) executeMove(top[0].move, true, false); }, 420);
   }
 }
 
-/* =========================
-   9. CLOCKS, CAPTURED & EVAL BAR
-========================= */
-function fmtClock(sec) {
-  if (timeControlSec === 0) return "∞";
-  const m = Math.floor(sec / 60), s = sec % 60;
-  return `${m}:${s < 10 ? "0" : ""}${s}`;
+function fmtClk(s) { return timeControlSec === 0 ? "∞" : `${Math.floor(s / 60)}:${s % 60 < 10 ? "0" : ""}${s % 60}`; }
+function updateClocks() {
+  const tc = flipped ? "w" : "b", bc = flipped ? "b" : "w";
+  const a = document.getElementById("top-clock"), b = document.getElementById("bot-clock");
+  a.textContent = fmtClk(clocks[tc]); b.textContent = fmtClk(clocks[bc]);
+  a.classList.toggle("active", gameActive && state.turn === tc);
+  b.classList.toggle("active", gameActive && state.turn === bc);
 }
 
-function updateClocksUI() {
-  const topCol = flipped ? "w" : "b";
-  const botCol = flipped ? "b" : "w";
-  const tc = document.getElementById("top-clock");
-  const bc = document.getElementById("bot-clock");
-  tc.textContent = fmtClock(clocks[topCol]);
-  bc.textContent = fmtClock(clocks[botCol]);
-  tc.classList.toggle("active", gameActive && state.turn === topCol);
-  bc.classList.toggle("active", gameActive && state.turn === botCol);
-}
+function updatePlayersUI() {
+  const tc = flipped ? "w" : "b", bc = flipped ? "b" : "w";
+  const opp = gameMode === "coach" ? (COACHES.find(c => c.id === settings.coachId) || COACHES[0]) : gameMode === "bot" ? selectedBot : { name: gameMode === "online" ? "Online Friend" : "Player 2", elo: userElo };
+  document.getElementById("top-name").textContent = tc === userSide ? "You" : opp.name;
+  document.getElementById("top-elo").textContent = tc === userSide ? userElo : opp.elo;
+  document.getElementById("bot-name").textContent = bc === userSide ? "You" : opp.name;
+  document.getElementById("bot-elo").textContent = bc === userSide ? userElo : opp.elo;
 
-function updateCapturedAndPlayers() {
-  const topCol = flipped ? "w" : "b";
-  const botCol = flipped ? "b" : "w";
-  const oppName = gameMode === "coach"
-    ? (COACHES.find(c => c.id === settings.coachId) || COACHES[0]).name
-    : gameMode === "bot" ? selectedBot.name : "Player 2";
-  const oppElo = gameMode === "coach"
-    ? (COACHES.find(c => c.id === settings.coachId) || COACHES[0]).elo
-    : gameMode === "bot" ? selectedBot.elo : userElo;
+  const ta = document.getElementById("top-avatar"), ba = document.getElementById("bot-avatar");
+  if (tc !== userSide && gameMode === "bot") ta.innerHTML = selectedBot.svg; else ta.innerHTML = tc === userSide ? "Y" : "O";
+  if (bc !== userSide && gameMode === "bot") ba.innerHTML = selectedBot.svg; else ba.innerHTML = bc === userSide ? "Y" : "O";
 
-  document.getElementById("top-name").textContent = topCol === userSide ? "You" : oppName;
-  document.getElementById("top-elo").textContent = topCol === userSide ? userElo : oppElo;
-  document.getElementById("bot-name").textContent = botCol === userSide ? "You" : oppName;
-  document.getElementById("bot-elo").textContent = botCol === userSide ? userElo : oppElo;
-
-  const base = { p:8, n:2, b:2, r:2, q:1 };
-  const cnt = { w:{p:0,n:0,b:0,r:0,q:0}, b:{p:0,n:0,b:0,r:0,q:0} };
+  const base = { p: 8, n: 2, b: 2, r: 2, q: 1 }, cnt = { w: { p:0,n:0,b:0,r:0,q:0 }, b: { p:0,n:0,b:0,r:0,q:0 } };
   for (const p of state.board) if (p && p.type !== "k") cnt[p.color][p.type]++;
-  const capStr = col => {
-    const opp = col === "w" ? "b" : "w";
-    let s = "";
-    for (const t of ["q","r","b","n","p"]) s += UNI_CAP[t].repeat(Math.max(0, base[t] - cnt[opp][t]));
-    return s;
-  };
-  document.getElementById("top-cap").textContent = capStr(topCol);
-  document.getElementById("bot-cap").textContent = capStr(botCol);
-  updateClocksUI();
+  const capS = col => { const o = col === "w" ? "b" : "w"; let s = ""; for (const t of ["q","r","b","n","p"]) s += UNI_CAP[t].repeat(Math.max(0, base[t] - cnt[o][t])); return s; };
+  document.getElementById("top-cap").textContent = capS(tc); document.getElementById("bot-cap").textContent = capS(bc);
+  updateClocks();
 }
 
-function updateEvalBarVisibility() {
+function updateEvalBar() {
   const bar = document.getElementById("eval-bar");
   const show = appView === "review" || appView === "analysis";
   bar.classList.toggle("visible", show);
-  if (show) {
-    let cp = 0;
-    if (appView === "review" && reviewData) {
-      cp = reviewData.evals[reviewIndex] || 0;
-    } else {
-      cp = evalPos(state);
-    }
-    const pct = cpToWinPct(cp);
-    document.getElementById("eval-fill").style.height = pct + "%";
-    const txt = formatEval(cp);
-    document.getElementById("eval-top").textContent = cp < 0 ? txt : "";
-    document.getElementById("eval-bot").textContent = cp >= 0 ? txt : "";
-  }
+  if (!show) return;
+  const cp = appView === "review" && reviewData ? (reviewData.evals[reviewIndex] || 0) : evalPos(state);
+  document.getElementById("eval-fill").style.height = cpToWinPct(cp) + "%";
+  const txt = formatEval(cp);
+  document.getElementById("eval-top").textContent = cp < 0 ? txt : "";
+  document.getElementById("eval-bot").textContent = cp >= 0 ? txt : "";
 }
 
-/* =========================
-   10. GAME REVIEW ENGINE (DEEP + ACCURATE)
-========================= */
+/* Game Review */
 async function startReview(rec) {
-  stopReviewPlay();
-  appView = "review";
-  updateNavActive();
-  reviewRunning = true;
-  reviewData = null;
-  renderPanel();
-
+  clearInterval(reviewPlayTimer); reviewPlayTimer = null;
+  appView = "review"; updateNavActive(); reviewRunning = true; reviewData = null; renderPanel();
   const coach = COACHES.find(c => c.id === (rec.coachId || settings.coachId)) || COACHES[0];
-  const evals = [0];
-  const classes = [];
-  let wAccSum = 0, wCnt = 0, bAccSum = 0, bCnt = 0;
-  let st = startState();
+  const evals = [0], classes = [];
+  let wAcc = 0, wN = 0, bAcc = 0, bN = 0, st = startState();
 
   for (let i = 0; i < rec.moves.length; i++) {
-    const mv = rec.moves[i];
-    const fenBefore = mv.fenBefore || toFEN(st);
-    const fenKeyBefore = toFEN(st, true);
-    const ns = parseFEN(mv.fenAfter);
-    const fenKeyAfter = toFEN(ns, true);
-    const side = mv.color;
-
-    let bestCpSide = 0, afterVal = 0, bestSan = "", bestFrom = null, bestTo = null, gap = 0;
-
-    // Try Stockfish worker first if ready
-    const sfBefore = sfReady ? await evalWithSF(fenBefore, 10) : null;
-    const sfAfter = sfReady ? await evalWithSF(mv.fenAfter, 10) : null;
-
-    if (sfBefore && sfAfter && sfBefore.bestMove) {
-      bestCpSide = sfBefore.scoreCp;
-      afterVal = -sfAfter.scoreCp;
-      const bf = sqToIdx(sfBefore.bestMove.slice(0, 2));
-      const bt = sqToIdx(sfBefore.bestMove.slice(2, 4));
-      bestFrom = bf; bestTo = bt;
-      const legalMatch = genLegalMoves(st).find(x => x.from === bf && x.to === bt);
-      bestSan = legalMatch ? toSAN(st, legalMatch, applyRawMove(st, legalMatch)) : sfBefore.bestMove;
+    const mv = rec.moves[i], fB = mv.fenBefore || toFEN(st), kB = toFEN(st, true), ns = parseFEN(mv.fenAfter), kA = toFEN(ns, true);
+    let bestCp = 0, afterVal = 0, bestSan = "", bf = null, bt = null, gap = 0;
+    const sfB = sfReady ? await evalWithSF(fB, 11) : null;
+    const sfA = sfReady ? await evalWithSF(mv.fenAfter, 11) : null;
+    if (sfB && sfA && sfB.bestMove) {
+      bestCp = sfB.scoreCp; afterVal = -sfA.scoreCp;
+      bf = sqToIdx(sfB.bestMove.slice(0, 2)); bt = sqToIdx(sfB.bestMove.slice(2, 4));
+      const lm = genLegalMoves(st).find(x => x.from === bf && x.to === bt);
+      bestSan = lm ? toSAN(st, lm, applyRawMove(st, lm)) : sfB.bestMove;
     } else {
-      // Upgraded local Negamax + Quiescence fallback
-      const bestInfo = getBestMoves(st, 2, 2);
-      bestCpSide = bestInfo[0] ? bestInfo[0].score : 0;
-      bestSan = bestInfo[0] ? bestInfo[0].san : "";
-      bestFrom = bestInfo[0] ? bestInfo[0].move.from : null;
-      bestTo = bestInfo[0] ? bestInfo[0].move.to : null;
+      const top = getBestMoves(st, 2, 2);
+      bestCp = top[0] ? top[0].score : 0; bestSan = top[0] ? top[0].san : "";
+      bf = top[0] ? top[0].move.from : null; bt = top[0] ? top[0].move.to : null;
       afterVal = -negamax(ns, 2, -25000, 25000);
-      gap = bestInfo[1] ? (cpToWinPct(bestCpSide) - cpToWinPct(bestInfo[1].score)) : 0;
+      gap = top[1] ? cpToWinPct(bestCp) - cpToWinPct(top[1].score) : 0;
     }
-
-    const evalWhite = side === "w" ? afterVal : -afterVal;
-    evals.push(evalWhite);
-
-    const bestWin = cpToWinPct(bestCpSide);
-    const playedWin = cpToWinPct(afterVal);
-    const drop = Math.max(0, bestWin - playedWin);
+    evals.push(mv.color === "w" ? afterVal : -afterVal);
+    const drop = Math.max(0, cpToWinPct(bestCp) - cpToWinPct(afterVal));
+    const isBook = OPENING_BOOK.has(kB) && OPENING_BOOK.has(kA);
+    const movedP = st.board[mv.from];
+    const kingWander = movedP && movedP.type === "k" && !mv.san.startsWith("O-O") && i < 16;
 
     let cls = "good";
-    const isBook = OPENING_BOOK.has(fenKeyBefore) && OPENING_BOOK.has(fenKeyAfter);
-    const movedPiece = st.board[mv.from];
-    const earlyKingWander = movedPiece && movedPiece.type === "k" && !mv.san.startsWith("O-O") && i < 16;
+    if (isBook) cls = "book";
+    else if (kingWander && drop > 2) cls = drop > 10 ? "blunder" : "mistake";
+    else if (drop <= 0.8 && (bestSan === mv.san || (bf === mv.from && bt === mv.to))) cls = gap >= 12 ? "great" : "best";
+    else if (drop <= 2.5) cls = "good";
+    else if (drop <= 6.5) cls = "inaccuracy";
+    else if (drop <= 14) cls = "mistake";
+    else cls = "blunder";
 
-    if (isBook) {
-      cls = "book";
-    } else if (earlyKingWander && drop > 2) {
-      cls = drop > 10 ? "blunder" : "mistake";
-    } else if (drop <= 0.8 && (bestSan === mv.san || (bestFrom === mv.from && bestTo === mv.to))) {
-      cls = gap >= 12 ? "great" : "best";
-    } else if (drop <= 2.5) {
-      cls = "good";
-    } else if (drop <= 6.5) {
-      cls = "inaccuracy";
-    } else if (drop <= 14) {
-      cls = "mistake";
-    } else {
-      cls = "blunder";
-    }
-
-    let note = coach[cls];
-    if (earlyKingWander && (cls === "mistake" || cls === "blunder")) {
-      note = "Wandering your king in the opening forfeits castling rights and leaves it dangerously exposed! " + coach[cls];
-    }
-
-    classes.push({ cls, bestSan, bestFrom, bestTo, note });
-
-    if (!isBook) {
-      const mAcc = moveAccuracyFromDrop(drop);
-      if (side === "w") { wAccSum += mAcc; wCnt++; }
-      else { bAccSum += mAcc; bCnt++; }
-    }
+    const note = (kingWander && (cls === "mistake" || cls === "blunder") ? "Wandering your king in the opening forfeits castling and exposes it! " : "") + coach[cls];
+    classes.push({ cls, bestSan, bestFrom: bf, bestTo: bt, note });
+    if (!isBook) { const a = moveAccFromDrop(drop); if (mv.color === "w") { wAcc += a; wN++; } else { bAcc += a; bN++; } }
     st = ns;
   }
 
-  const calcAcc = (sum, cnt) => cnt === 0 ? 85.0 : Math.max(5, Math.min(99.5, Math.round((sum / cnt) * 10) / 10));
-  const whiteAcc = calcAcc(wAccSum, wCnt);
-  const blackAcc = calcAcc(bAccSum, bCnt);
-
-  const calcGameElo = (acc, oppElo) => {
-    const base = Math.max(400, Math.min(2600, oppElo || 1000));
-    const est = base + (acc - 72) * 14;
-    return Math.max(200, Math.min(2900, Math.round(est / 50) * 50));
-  };
-
+  const acc = (s, n) => n ? Math.max(5, Math.min(99.5, Math.round(s / n * 10) / 10)) : 85.0;
+  const wa = acc(wAcc, wN), ba = acc(bAcc, bN);
+  const gElo = a => Math.max(200, Math.min(2900, Math.round((Math.max(400, Math.min(2600, rec.oppElo || 1000)) + (a - 72) * 14) / 50) * 50));
   reviewRunning = false;
-  reviewData = {
-    title: rec.title,
-    moves: rec.moves,
-    evals,
-    classes,
-    whiteAcc,
-    blackAcc,
-    whiteElo: calcGameElo(whiteAcc, rec.oppElo),
-    blackElo: calcGameElo(blackAcc, rec.oppElo),
-    coachId: coach.id
-  };
-  reviewIndex = 0;
-  applyReviewStep(false);
+  reviewData = { moves: rec.moves, evals, classes, whiteAcc: wa, blackAcc: ba, whiteElo: gElo(wa), blackElo: gElo(ba) };
+  reviewIndex = 0; applyReviewStep(false);
 }
 
-function applyReviewStep(animate = true) {
+function applyReviewStep(anim = true) {
   if (!reviewData) return;
-  if (reviewIndex === 0) {
-    state = startState();
-    lastMove = null;
-    arrows = [];
-    renderBoard();
-  } else {
-    const mv = reviewData.moves[reviewIndex - 1];
-    const prev = parseFEN(mv.fenBefore);
-    const piece = prev.board[mv.from];
-    state = parseFEN(mv.fenAfter);
-    lastMove = { from: mv.from, to: mv.to };
-    const info = reviewData.classes[reviewIndex - 1];
-    const ci = CLASS_INFO[info.cls];
-    arrows = (info.bestFrom !== null && info.cls !== "best" && info.cls !== "book" && info.cls !== "great")
-      ? [{ from: info.bestFrom, to: info.bestTo, color: "blue" }] : [];
+  if (reviewIndex === 0) { state = startState(); lastMove = null; arrows = []; renderBoard(); }
+  else {
+    const mv = reviewData.moves[reviewIndex - 1], prev = parseFEN(mv.fenBefore), inf = reviewData.classes[reviewIndex - 1], ci = CLASS_INFO[inf.cls];
+    state = parseFEN(mv.fenAfter); lastMove = { from: mv.from, to: mv.to };
+    arrows = (inf.bestFrom !== null && inf.cls !== "best" && inf.cls !== "book" && inf.cls !== "great") ? [{ from: inf.bestFrom, to: inf.bestTo, color: "blue" }] : [];
     renderBoard({ sq: mv.to, sym: ci.sym, color: ci.color });
-    if (animate) animatePieceSlide(mv.from, mv.to, piece);
+    if (anim) animatePieceSlide(mv.from, mv.to, prev.board[mv.from]);
   }
   renderPanel();
 }
 
-function stopReviewPlay() {
-  clearInterval(reviewPlayTimer);
-  reviewPlayTimer = null;
+/* Panels */
+function updateNavActive() { document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.view === appView)); }
+function switchView(v) {
+  clearInterval(reviewPlayTimer); reviewPlayTimer = null;
+  appView = v; updateNavActive(); selectedSq = null; legalForSelected = []; arrows = [];
+  if (v === "analysis") { analysisTopLines = getBestMoves(state, 2, 3); arrows = analysisTopLines[0] ? [{ from: analysisTopLines[0].move.from, to: analysisTopLines[0].move.to, color: "blue" }] : []; }
+  else if (v === "learn" && !activeLesson) { activeLesson = LESSONS[learnCat][0]; lessonStep = 0; state = activeLesson.fen ? parseFEN(activeLesson.fen) : startState(); lastMove = null; }
+  renderBoard(); renderPanel();
 }
-
-/* =========================
-   11. ANALYSIS
-========================= */
-function updateAnalysisEval() {
-  analysisTopLines = getBestMoves(state, 2, 3);
-  arrows = analysisTopLines[0] ? [{ from: analysisTopLines[0].move.from, to: analysisTopLines[0].move.to, color:"blue" }] : [];
-}
-
-/* =========================
-   12. VIEW SWITCHING & PANELS
-========================= */
-function updateNavActive() {
-  document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.view === appView));
-}
-
-function switchView(view) {
-  stopReviewPlay();
-  appView = view;
-  updateNavActive();
-  selectedSq = null;
-  legalForSelected = [];
-  arrows = [];
-
-  if (view === "analysis") {
-    updateAnalysisEval();
-  } else if (view === "learn" && !activeLesson) {
-    activeLesson = LESSONS[learnCat][0];
-    lessonStep = 0;
-    state = activeLesson.fen ? parseFEN(activeLesson.fen) : startState();
-    lastMove = null;
-  }
-  renderBoard();
-  renderPanel();
-}
-
 document.querySelectorAll(".nav-btn").forEach(b => b.onclick = () => switchView(b.dataset.view));
 
 function renderPanel() {
-  const titleEl = document.getElementById("panel-title");
-  const subEl = document.getElementById("panel-sub");
-  const body = document.getElementById("panel-body");
-  body.innerHTML = "";
-  subEl.textContent = "";
-
-  if (appView === "play") renderPlayPanel(titleEl, subEl, body);
-  else if (appView === "review") renderReviewPanel(titleEl, subEl, body);
-  else if (appView === "learn") renderLearnPanel(titleEl, subEl, body);
-  else if (appView === "history") renderHistoryPanel(titleEl, subEl, body);
-  else if (appView === "analysis") renderAnalysisPanel(titleEl, subEl, body);
-  else if (appView === "settings") renderSettingsPanel(titleEl, subEl, body);
+  const t = document.getElementById("panel-title"), s = document.getElementById("panel-sub"), b = document.getElementById("panel-body");
+  b.innerHTML = ""; s.textContent = "";
+  if (appView === "play") renderPlayPanel(t, s, b);
+  else if (appView === "review") renderReviewPanel(t, s, b);
+  else if (appView === "learn") renderLearnPanel(t, s, b);
+  else if (appView === "history") renderHistoryPanel(t, s, b);
+  else if (appView === "analysis") renderAnalysisPanel(t, s, b);
+  else if (appView === "settings") renderSettingsPanel(t, s, b);
 }
 
-function renderPlayPanel(titleEl, subEl, body) {
-  titleEl.textContent = gameActive ? "Active Game" : "Play BetterChess";
-  subEl.textContent = gameActive ? `${state.turn === "w" ? "White" : "Black"} to move` : "Ready";
-
+function renderPlayPanel(t, s, b) {
+  t.textContent = gameActive ? "Active Game" : "Play BetterChess";
+  s.textContent = gameActive ? `${state.turn === "w" ? "White" : "Black"} to move` : "Ready";
   if (!gameActive) {
-    const modeSel = document.createElement("div");
-    modeSel.innerHTML = `
-      <label class="field-label">Mode</label>
-      <select class="input" id="sel-mode">
-        <option value="bot" ${gameMode==="bot"?"selected":""}>Play vs. Bot</option>
-        <option value="coach" ${gameMode==="coach"?"selected":""}>Play vs. Coach (Live Feedback)</option>
-        <option value="local" ${gameMode==="local"?"selected":""}>Pass & Play (Local)</option>
-      </select>`;
-    body.appendChild(modeSel);
+    const ms = document.createElement("div");
+    ms.innerHTML = `<label class="field-label">Game Mode</label><select class="input" id="sm">
+      <option value="bot" ${gameMode === "bot" ? "selected" : ""}>Play vs. Bot (32 Cartoon Characters)</option>
+      <option value="coach" ${gameMode === "coach" ? "selected" : ""}>Play vs. Coach (Live Feedback)</option>
+      <option value="online" ${gameMode === "online" ? "selected" : ""}>Play Online (Room Code)</option>
+      <option value="local" ${gameMode === "local" ? "selected" : ""}>Pass & Play (Local)</option></select>`;
+    b.appendChild(ms);
+    ms.querySelector("#sm").onchange = e => { gameMode = e.target.value; renderPanel(); updatePlayersUI(); };
 
     if (gameMode === "bot") {
-      const bDiv = document.createElement("div");
-      bDiv.innerHTML = `<label class="field-label">Select Bot</label>
-        <select class="input" id="sel-bot">${BOTS.map(b => `<option value="${b.id}" ${b.id===selectedBot.id?"selected":""}>${b.name} (${b.elo})</option>`).join("")}</select>`;
-      body.appendChild(bDiv);
-      bDiv.querySelector("#sel-bot").onchange = e => { selectedBot = BOTS.find(x => x.id === e.target.value); updateCapturedAndPlayers(); };
+      const lbl = document.createElement("label"); lbl.className = "field-label";
+      lbl.textContent = `${selectedBot.name} (${selectedBot.elo}) — ${selectedBot.tier}`;
+      b.appendChild(lbl);
+      const bio = document.createElement("div");
+      bio.style.cssText = "font-size:12px;color:var(--text-muted);margin-top:-6px;";
+      bio.textContent = selectedBot.bio;
+      b.appendChild(bio);
+      const grid = document.createElement("div"); grid.className = "bot-grid";
+      for (const bt of BOTS) {
+        const c = document.createElement("div"); c.className = `bot-card ${bt.id === selectedBot.id ? "active" : ""}`;
+        c.innerHTML = `${bt.svg}<div class="bot-card-name">${bt.name}</div><div class="bot-card-elo">${bt.elo}</div>`;
+        c.onclick = () => { selectedBot = bt; renderPanel(); updatePlayersUI(); };
+        grid.appendChild(c);
+      }
+      b.appendChild(grid);
+    } else if (gameMode === "coach") {
+      const cd = document.createElement("div");
+      cd.innerHTML = `<label class="field-label">Select Coach</label><select class="input" id="sc">${COACHES.map(c => `<option value="${c.id}" ${c.id === settings.coachId ? "selected" : ""}>${c.name} (${c.elo})</option>`).join("")}</select>`;
+      cd.querySelector("#sc").onchange = e => { settings.coachId = e.target.value; saveSettings(); updatePlayersUI(); };
+      b.appendChild(cd);
+    } else if (gameMode === "online") {
+      const ob = document.createElement("div"); ob.className = "online-box";
+      ob.innerHTML = `<div style="font-size:12px;color:var(--text-muted);">${onlineStatus}</div>
+        ${onlineRoomCode ? `<div class="room-code">${onlineRoomCode}</div>` : ""}
+        <button class="btn btn-primary btn-sm" id="btn-host">Host New Room</button>
+        <div class="row"><input class="input" id="in-code" placeholder="Enter Room Code"/><button class="btn btn-sm" id="btn-join" style="flex:0 0 80px;">Join</button></div>`;
+      ob.querySelector("#btn-host").onclick = hostOnlineGame;
+      ob.querySelector("#btn-join").onclick = () => joinOnlineGame(ob.querySelector("#in-code").value);
+      b.appendChild(ob);
+      return;
     }
-    if (gameMode === "coach") {
-      const cDiv = document.createElement("div");
-      cDiv.innerHTML = `<label class="field-label">Select Coach</label>
-        <select class="input" id="sel-coach">${COACHES.map(c => `<option value="${c.id}" ${c.id===settings.coachId?"selected":""}>${c.name} (${c.elo})</option>`).join("")}</select>`;
-      body.appendChild(cDiv);
-      cDiv.querySelector("#sel-coach").onchange = e => { settings.coachId = e.target.value; saveSettings(); updateCapturedAndPlayers(); };
-    }
 
-    const optRow = document.createElement("div");
-    optRow.className = "row";
-    optRow.innerHTML = `
-      <div>
-        <label class="field-label">Time Control</label>
-        <select class="input" id="sel-time">
-          <option value="180" ${timeControlSec===180?"selected":""}>3 min (Blitz)</option>
-          <option value="300" ${timeControlSec===300?"selected":""}>5 min (Blitz)</option>
-          <option value="600" ${timeControlSec===600?"selected":""}>10 min (Rapid)</option>
-          <option value="900" ${timeControlSec===900?"selected":""}>15 min (Rapid)</option>
-          <option value="0" ${timeControlSec===0?"selected":""}>No Timer</option>
-        </select>
-      </div>
-      <div>
-        <label class="field-label">Play As</label>
-        <select class="input" id="sel-side">
-          <option value="w" ${userSide==="w"?"selected":""}>White</option>
-          <option value="b" ${userSide==="b"?"selected":""}>Black</option>
-        </select>
-      </div>`;
-    body.appendChild(optRow);
+    const r = document.createElement("div"); r.className = "row";
+    r.innerHTML = `<div><label class="field-label">Time</label><select class="input" id="st">
+      <option value="180" ${timeControlSec === 180 ? "selected" : ""}>3 min</option>
+      <option value="300" ${timeControlSec === 300 ? "selected" : ""}>5 min</option>
+      <option value="600" ${timeControlSec === 600 ? "selected" : ""}>10 min</option>
+      <option value="900" ${timeControlSec === 900 ? "selected" : ""}>15 min</option>
+      <option value="0" ${timeControlSec === 0 ? "selected" : ""}>No Timer</option></select></div>
+      <div><label class="field-label">Side</label><select class="input" id="ss">
+      <option value="w" ${userSide === "w" ? "selected" : ""}>White</option>
+      <option value="b" ${userSide === "b" ? "selected" : ""}>Black</option></select></div>`;
+    r.querySelector("#st").onchange = e => { timeControlSec = Number(e.target.value); clocks = { w: timeControlSec, b: timeControlSec }; updateClocks(); };
+    r.querySelector("#ss").onchange = e => { userSide = e.target.value; flipped = userSide === "b"; renderBoard(); };
+    b.appendChild(r);
 
-    const startBtn = document.createElement("button");
-    startBtn.className = "btn btn-primary";
-    startBtn.style.marginTop = "6px";
-    startBtn.style.padding = "14px";
-    startBtn.style.fontSize = "16px";
-    startBtn.textContent = "Start Game";
-    startBtn.onclick = startNewGame;
-    body.appendChild(startBtn);
-
-    modeSel.querySelector("#sel-mode").onchange = e => { gameMode = e.target.value; renderPanel(); updateCapturedAndPlayers(); };
-    optRow.querySelector("#sel-time").onchange = e => { timeControlSec = Number(e.target.value); clocks = { w:timeControlSec, b:timeControlSec }; updateClocksUI(); };
-    optRow.querySelector("#sel-side").onchange = e => { userSide = e.target.value; flipped = userSide === "b"; renderBoard(); };
+    const go = document.createElement("button"); go.className = "btn btn-primary"; go.style.padding = "14px"; go.style.fontSize = "16px";
+    go.textContent = "Start Game"; go.onclick = startNewGame; b.appendChild(go);
     return;
   }
 
   if (gameMode === "coach") {
-    const coach = COACHES.find(c => c.id === settings.coachId) || COACHES[0];
-    const cb = document.createElement("div");
-    cb.className = "coach-box";
-    cb.innerHTML = `<div class="coach-portrait" style="background:${coach.color}">${coach.initials}</div>
-      <div><div class="coach-name">${coach.name}</div>
-      <div class="coach-msg">${lastCoachReply || "Play your best move! Ask for a hint anytime."}</div></div>`;
-    body.appendChild(cb);
+    const c = COACHES.find(x => x.id === settings.coachId) || COACHES[0];
+    const cb = document.createElement("div"); cb.className = "coach-box";
+    cb.innerHTML = `<div class="coach-portrait" style="background:${c.color}">${c.initials}</div><div><div class="coach-name">${c.name}</div><div class="coach-msg">${lastCoachReply || "Play your best move!"}</div></div>`;
+    b.appendChild(cb);
   }
-
-  body.appendChild(buildMoveListEl(moveLog, -1));
-
-  const ctrl = document.createElement("div");
-  ctrl.className = "row";
+  b.appendChild(buildMoves(moveLog, -1));
+  const ctrl = document.createElement("div"); ctrl.className = "row";
   if (gameMode === "coach") {
-    const hBtn = document.createElement("button");
-    hBtn.className = "btn btn-sm";
-    hBtn.textContent = "Hint";
-    hBtn.onclick = () => {
-      const top = getBestMoves(state, 2, 1);
-      if (top[0]) { arrows = [{ from:top[0].move.from, to:top[0].move.to, color:"blue" }]; renderArrows(); }
-    };
-    ctrl.appendChild(hBtn);
+    const hb = document.createElement("button"); hb.className = "btn btn-sm"; hb.textContent = "Hint";
+    hb.onclick = () => { const top = getBestMoves(state, 2, 1); if (top[0]) { arrows = [{ from: top[0].move.from, to: top[0].move.to, color: "blue" }]; renderArrows(); } };
+    ctrl.appendChild(hb);
   }
-  const fBtn = document.createElement("button");
-  fBtn.className = "btn btn-sm";
-  fBtn.textContent = "Flip";
-  fBtn.onclick = () => { flipped = !flipped; renderBoard(); };
-  ctrl.appendChild(fBtn);
-
-  const rBtn = document.createElement("button");
-  rBtn.className = "btn btn-sm";
-  rBtn.textContent = "Resign";
-  rBtn.onclick = () => {
-    const w = state.turn === "w" ? "Black" : "White";
-    finishGame(`${w} Wins`, "by resignation", w === "White" ? "1-0" : "0-1");
-  };
-  ctrl.appendChild(rBtn);
-  body.appendChild(ctrl);
+  const fb = document.createElement("button"); fb.className = "btn btn-sm"; fb.textContent = "Flip"; fb.onclick = () => { flipped = !flipped; renderBoard(); }; ctrl.appendChild(fb);
+  const rb = document.createElement("button"); rb.className = "btn btn-sm"; rb.textContent = "Resign";
+  rb.onclick = () => { if (gameMode === "online" && conn && conn.open) conn.send({ type: "resign" }); const w = state.turn === "w" ? "Black" : "White"; finishGame(`${w} Wins`, "by resignation", w === "White" ? "1-0" : "0-1"); };
+  ctrl.appendChild(rb); b.appendChild(ctrl);
 }
 
-function renderReviewPanel(titleEl, subEl, body) {
-  titleEl.textContent = "Game Review";
-  if (reviewRunning) {
-    subEl.textContent = "Analyzing...";
-    body.innerHTML = `<div style="color:var(--text-muted);font-size:14px;">Analyzing every move in depth. Please wait...</div>`;
-    return;
-  }
+function renderReviewPanel(t, s, b) {
+  t.textContent = "Game Review";
+  if (reviewRunning) { s.textContent = "Analyzing..."; b.innerHTML = `<div style="color:var(--text-muted);font-size:14px;">Analyzing every move deeply...</div>`; return; }
   if (!reviewData) {
-    body.innerHTML = `<div style="color:var(--text-muted);font-size:14px;">Complete a game or open one from <b>History</b> to launch Game Review.</div>`;
-    const btn = document.createElement("button");
-    btn.className = "btn btn-primary";
-    btn.textContent = "Go to History";
-    btn.onclick = () => switchView("history");
-    body.appendChild(btn);
-    return;
+    b.innerHTML = `<div style="color:var(--text-muted);font-size:14px;">Finish a game or open one from <b>History</b> to run Game Review.</div>`;
+    const btn = document.createElement("button"); btn.className = "btn btn-primary"; btn.textContent = "Open History"; btn.onclick = () => switchView("history"); b.appendChild(btn); return;
   }
+  const c = COACHES.find(x => x.id === settings.coachId) || COACHES[0];
+  s.textContent = `Move ${reviewIndex}/${reviewData.moves.length}`;
+  const cs = document.createElement("select"); cs.className = "input"; cs.innerHTML = COACHES.map(x => `<option value="${x.id}" ${x.id === settings.coachId ? "selected" : ""}>Coach: ${x.name}</option>`).join("");
+  cs.onchange = e => { settings.coachId = e.target.value; saveSettings(); renderPanel(); }; b.appendChild(cs);
 
-  const coach = COACHES.find(c => c.id === settings.coachId) || COACHES[0];
-  subEl.textContent = `Move ${reviewIndex}/${reviewData.moves.length}`;
+  const inf = reviewIndex > 0 ? reviewData.classes[reviewIndex - 1] : null, ci = inf ? CLASS_INFO[inf.cls] : null;
+  const cb = document.createElement("div"); cb.className = "coach-box";
+  cb.innerHTML = `<div class="coach-portrait" style="background:${c.color}">${c.initials}</div><div><div class="coach-name">${c.name} ${ci ? `<span class="class-pill" style="background:${ci.color}">${ci.label}</span>` : ""}</div>
+    <div class="coach-msg">${inf ? inf.note + (inf.bestSan && inf.cls !== "best" && inf.cls !== "book" ? ` Best was ${inf.bestSan}.` : "") : "Use arrows or Play to review move by move."}</div></div>`;
+  b.appendChild(cb);
 
-  const cSel = document.createElement("select");
-  cSel.className = "input";
-  cSel.innerHTML = COACHES.map(c => `<option value="${c.id}" ${c.id===settings.coachId?"selected":""}>Coach: ${c.name}</option>`).join("");
-  cSel.onchange = e => { settings.coachId = e.target.value; saveSettings(); renderPanel(); };
-  body.appendChild(cSel);
-
-  const curInfo = reviewIndex > 0 ? reviewData.classes[reviewIndex - 1] : null;
-  const ci = curInfo ? CLASS_INFO[curInfo.cls] : null;
-  const msg = curInfo
-    ? (curInfo.note + (curInfo.bestSan && curInfo.cls !== "best" && curInfo.cls !== "book" ? ` Best was ${curInfo.bestSan}.` : ""))
-    : "Use the arrows or Play button to step through the game move by move.";
-  const cb = document.createElement("div");
-  cb.className = "coach-box";
-  cb.innerHTML = `<div class="coach-portrait" style="background:${coach.color}">${coach.initials}</div>
-    <div><div class="coach-name">${coach.name} ${ci ? `<span class="class-pill" style="background:${ci.color}">${ci.label}</span>` : ""}</div>
-    <div class="coach-msg">${msg}</div></div>`;
-  body.appendChild(cb);
-
-  const stats = document.createElement("div");
-  stats.className = "review-stats";
-  stats.innerHTML = `
-    <div class="stat-card"><div class="stat-val">${reviewData.whiteAcc}%</div><div class="stat-lbl">White • Elo ${reviewData.whiteElo}</div></div>
+  const st = document.createElement("div"); st.className = "review-stats";
+  st.innerHTML = `<div class="stat-card"><div class="stat-val">${reviewData.whiteAcc}%</div><div class="stat-lbl">White • Elo ${reviewData.whiteElo}</div></div>
     <div class="stat-card"><div class="stat-val">${reviewData.blackAcc}%</div><div class="stat-lbl">Black • Elo ${reviewData.blackElo}</div></div>`;
-  body.appendChild(stats);
+  b.appendChild(st);
 
-  const gBox = document.createElement("div");
-  gBox.className = "graph-box";
-  const ev = reviewData.evals;
-  const pts = ev.map((v, i) => {
-    const x = ev.length <= 1 ? 0 : (i / (ev.length - 1)) * 300;
-    const y = 100 - cpToWinPct(v);
-    return `${x},${y}`;
-  }).join(" ");
-  gBox.innerHTML = `<svg viewBox="0 0 300 100" preserveAspectRatio="none">
-    <line x1="0" y1="50" x2="300" y2="50" stroke="#555" stroke-width="1"/>
-    <polyline points="${pts}" fill="none" stroke="var(--accent)" stroke-width="2.5"/>
-  </svg>`;
-  gBox.querySelector("svg").onclick = e => {
-    const r = e.currentTarget.getBoundingClientRect();
-    const frac = (e.clientX - r.left) / r.width;
-    reviewIndex = Math.max(0, Math.min(ev.length - 1, Math.round(frac * (ev.length - 1))));
-    applyReviewStep(true);
-  };
-  body.appendChild(gBox);
+  const gb = document.createElement("div"); gb.className = "graph-box";
+  const ev = reviewData.evals, pts = ev.map((v, i) => `${ev.length <= 1 ? 0 : i / (ev.length - 1) * 300},${100 - cpToWinPct(v)}`).join(" ");
+  gb.innerHTML = `<svg viewBox="0 0 300 100" preserveAspectRatio="none"><line x1="0" y1="50" x2="300" y2="50" stroke="#555"/><polyline points="${pts}" fill="none" stroke="var(--accent)" stroke-width="2.5"/></svg>`;
+  gb.querySelector("svg").onclick = e => { const r = e.currentTarget.getBoundingClientRect(); reviewIndex = Math.max(0, Math.min(ev.length - 1, Math.round((e.clientX - r.left) / r.width * (ev.length - 1)))); applyReviewStep(true); };
+  b.appendChild(gb);
 
-  const ctrl = document.createElement("div");
-  ctrl.className = "review-controls";
-  const mk = (lbl, fn) => { const b = document.createElement("button"); b.className = "btn btn-sm"; b.textContent = lbl; b.onclick = fn; return b; };
-  ctrl.appendChild(mk("|<", () => { stopReviewPlay(); reviewIndex = 0; applyReviewStep(false); }));
-  ctrl.appendChild(mk("<", () => { stopReviewPlay(); if (reviewIndex > 0) { reviewIndex--; applyReviewStep(true); } }));
-  const playBtn = mk(reviewPlayTimer ? "Pause" : "Play", () => {
-    if (reviewPlayTimer) { stopReviewPlay(); renderPanel(); }
-    else {
-      reviewPlayTimer = setInterval(() => {
-        if (reviewIndex < reviewData.moves.length) { reviewIndex++; applyReviewStep(true); }
-        else { stopReviewPlay(); renderPanel(); }
-      }, 950);
-      renderPanel();
-    }
+  const cr = document.createElement("div"); cr.className = "review-controls";
+  const mk = (l, f) => { const btn = document.createElement("button"); btn.className = "btn btn-sm"; btn.textContent = l; btn.onclick = f; return btn; };
+  cr.appendChild(mk("|<", () => { clearInterval(reviewPlayTimer); reviewPlayTimer = null; reviewIndex = 0; applyReviewStep(false); }));
+  cr.appendChild(mk("<", () => { clearInterval(reviewPlayTimer); reviewPlayTimer = null; if (reviewIndex > 0) { reviewIndex--; applyReviewStep(true); } }));
+  const pb = mk(reviewPlayTimer ? "Pause" : "Play", () => {
+    if (reviewPlayTimer) { clearInterval(reviewPlayTimer); reviewPlayTimer = null; renderPanel(); }
+    else { reviewPlayTimer = setInterval(() => { if (reviewIndex < reviewData.moves.length) { reviewIndex++; applyReviewStep(true); } else { clearInterval(reviewPlayTimer); reviewPlayTimer = null; renderPanel(); } }, 950); renderPanel(); }
   });
-  playBtn.classList.add("btn-primary");
-  ctrl.appendChild(playBtn);
-  ctrl.appendChild(mk(">", () => { stopReviewPlay(); if (reviewIndex < reviewData.moves.length) { reviewIndex++; applyReviewStep(true); } }));
-  ctrl.appendChild(mk(">|", () => { stopReviewPlay(); reviewIndex = reviewData.moves.length; applyReviewStep(false); }));
-  body.appendChild(ctrl);
-
-  body.appendChild(buildMoveListEl(reviewData.moves, reviewIndex - 1, idx => {
-    stopReviewPlay();
-    reviewIndex = idx + 1;
-    applyReviewStep(true);
-  }));
+  pb.classList.add("btn-primary"); cr.appendChild(pb);
+  cr.appendChild(mk(">", () => { clearInterval(reviewPlayTimer); reviewPlayTimer = null; if (reviewIndex < reviewData.moves.length) { reviewIndex++; applyReviewStep(true); } }));
+  cr.appendChild(mk(">|", () => { clearInterval(reviewPlayTimer); reviewPlayTimer = null; reviewIndex = reviewData.moves.length; applyReviewStep(false); }));
+  b.appendChild(cr);
+  b.appendChild(buildMoves(reviewData.moves, reviewIndex - 1, idx => { clearInterval(reviewPlayTimer); reviewPlayTimer = null; reviewIndex = idx + 1; applyReviewStep(true); }));
 }
 
-function renderLearnPanel(titleEl, subEl, body) {
-  titleEl.textContent = "Learn";
-  const tabs = document.createElement("div");
-  tabs.className = "lesson-tabs";
-  for (const [k, lbl] of [["openings","Openings"],["middlegames","Middle"],["endgames","Endgame"],["tactics","Tactics"]]) {
-    const t = document.createElement("button");
-    t.className = `tab-chip ${learnCat === k ? "active" : ""}`;
-    t.textContent = lbl;
-    t.onclick = () => {
-      learnCat = k;
-      activeLesson = LESSONS[k][0];
-      lessonStep = 0;
-      state = activeLesson.fen ? parseFEN(activeLesson.fen) : startState();
-      lastMove = null;
-      arrows = [];
-      renderBoard();
-      renderPanel();
-    };
-    tabs.appendChild(t);
+function renderLearnPanel(t, s, b) {
+  t.textContent = "Learn";
+  const tabs = document.createElement("div"); tabs.className = "lesson-tabs";
+  for (const [k, l] of [["openings","Opening"],["middlegames","Middle"],["endgames","Endgame"],["tactics","Tactic"],["mates","Mate"]]) {
+    const c = document.createElement("button"); c.className = `tab-chip ${learnCat === k ? "active" : ""}`; c.textContent = l;
+    c.onclick = () => { learnCat = k; activeLesson = LESSONS[k][0]; lessonStep = 0; state = activeLesson.fen ? parseFEN(activeLesson.fen) : startState(); lastMove = null; arrows = []; renderBoard(); renderPanel(); };
+    tabs.appendChild(c);
   }
-  body.appendChild(tabs);
-
+  b.appendChild(tabs);
   if (activeLesson) {
-    const modeRow = document.createElement("div");
-    modeRow.className = "row";
-    const lm = document.createElement("button"); lm.className = `btn btn-sm ${lessonMode==="learn"?"btn-primary":""}`; lm.textContent = "Learn Mode";
-    lm.onclick = () => { lessonMode = "learn"; lessonStep = 0; state = activeLesson.fen ? parseFEN(activeLesson.fen) : startState(); arrows = []; renderBoard(); renderPanel(); };
-    const pm = document.createElement("button"); pm.className = `btn btn-sm ${lessonMode==="practice"?"btn-primary":""}`; pm.textContent = "Practice";
-    pm.onclick = () => { lessonMode = "practice"; lessonStep = 0; state = activeLesson.fen ? parseFEN(activeLesson.fen) : startState(); arrows = []; renderBoard(); renderPanel(); };
-    modeRow.append(lm, pm);
-    body.appendChild(modeRow);
-
-    const stepObj = activeLesson.steps[lessonStep];
-    if (lessonMode === "learn" && stepObj) {
-      arrows = [{ from: sqToIdx(stepObj.from), to: sqToIdx(stepObj.to), color:"red" }];
-      renderArrows();
-    }
-    const card = document.createElement("div");
-    card.className = "coach-box";
-    card.innerHTML = `<div><div class="coach-name">${activeLesson.name} (${lessonStep}/${activeLesson.steps.length})</div>
-      <div class="coach-msg">${stepObj ? stepObj.text : "Lesson complete! Great job."}</div></div>`;
-    body.appendChild(card);
-
-    if (lessonMode === "learn" && stepObj) {
-      const nBtn = document.createElement("button");
-      nBtn.className = "btn btn-primary btn-sm";
-      nBtn.textContent = `Play Next (${stepObj.from}→${stepObj.to})`;
-      nBtn.onclick = () => {
-        const mv = genLegalMoves(state).find(x => idxToSq(x.from)===stepObj.from && idxToSq(x.to)===stepObj.to);
-        if (mv) executeMove(mv, true);
-      };
-      body.appendChild(nBtn);
+    const mr = document.createElement("div"); mr.className = "row";
+    const lm = document.createElement("button"); lm.className = `btn btn-sm ${lessonMode === "learn" ? "btn-primary" : ""}`; lm.textContent = "Learn"; lm.onclick = () => { lessonMode = "learn"; lessonStep = 0; state = activeLesson.fen ? parseFEN(activeLesson.fen) : startState(); arrows = []; renderBoard(); renderPanel(); };
+    const pm = document.createElement("button"); pm.className = `btn btn-sm ${lessonMode === "practice" ? "btn-primary" : ""}`; pm.textContent = "Practice"; pm.onclick = () => { lessonMode = "practice"; lessonStep = 0; state = activeLesson.fen ? parseFEN(activeLesson.fen) : startState(); arrows = []; renderBoard(); renderPanel(); };
+    mr.append(lm, pm); b.appendChild(mr);
+    const stp = activeLesson.steps[lessonStep];
+    if (lessonMode === "learn" && stp) { arrows = [{ from: sqToIdx(stp.from), to: sqToIdx(stp.to), color: "red" }]; renderArrows(); }
+    const bx = document.createElement("div"); bx.className = "coach-box";
+    bx.innerHTML = `<div><div class="coach-name">${activeLesson.name} (${lessonStep}/${activeLesson.steps.length})</div><div class="coach-msg">${stp ? stp.text : "Lesson complete!"}</div></div>`;
+    b.appendChild(bx);
+    if (lessonMode === "learn" && stp) {
+      const nb = document.createElement("button"); nb.className = "btn btn-primary btn-sm"; nb.textContent = `Play Next (${stp.from}→${stp.to})`;
+      nb.onclick = () => { const m = genLegalMoves(state).find(x => idxToSq(x.from) === stp.from && idxToSq(x.to) === stp.to); if (m) executeMove(m, true, false); };
+      b.appendChild(nb);
     }
   }
-
   for (const les of LESSONS[learnCat]) {
-    const it = document.createElement("div");
-    it.className = "lesson-item";
-    it.innerHTML = `<div style="font-weight:700;font-size:13px;">${les.name}</div><div style="font-size:12px;color:var(--text-muted);margin-top:2px;">${les.desc}</div>`;
-    it.onclick = () => {
-      activeLesson = les;
-      lessonStep = 0;
-      state = les.fen ? parseFEN(les.fen) : startState();
-      lastMove = null;
-      arrows = [];
-      renderBoard();
-      renderPanel();
-    };
-    body.appendChild(it);
+    const it = document.createElement("div"); it.className = "list-item";
+    it.innerHTML = `<div style="font-weight:750;font-size:13px;">${les.name}</div><div style="font-size:12px;color:var(--text-muted);margin-top:2px;">${les.desc}</div>`;
+    it.onclick = () => { activeLesson = les; lessonStep = 0; state = les.fen ? parseFEN(les.fen) : startState(); lastMove = null; arrows = []; renderBoard(); renderPanel(); };
+    b.appendChild(it);
   }
 }
 
-function renderHistoryPanel(titleEl, subEl, body) {
-  titleEl.textContent = "Game History";
-  subEl.textContent = `${gameHistory.length} saved`;
-  if (gameHistory.length === 0) {
-    body.innerHTML = `<div style="color:var(--text-muted);font-size:14px;">No completed games yet. Finish a game to review it here.</div>`;
-    return;
-  }
+function renderHistoryPanel(t, s, b) {
+  t.textContent = "Game History"; s.textContent = `${gameHistory.length} saved`;
+  if (!gameHistory.length) { b.innerHTML = `<div style="color:var(--text-muted);font-size:14px;">No completed games yet.</div>`; return; }
   for (const g of gameHistory) {
-    const it = document.createElement("div");
-    it.className = "history-item";
-    it.innerHTML = `<div style="display:flex;justify-content:space-between;font-weight:700;font-size:13px;">
-      <span>${g.title}</span><span style="color:var(--accent)">${g.result}</span></div>
-      <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">${g.date} • ${g.moves.length} plies • ${g.reason}</div>`;
-    it.onclick = () => startReview(g);
-    body.appendChild(it);
+    const it = document.createElement("div"); it.className = "list-item";
+    it.innerHTML = `<div style="display:flex;justify-content:space-between;font-weight:750;font-size:13px;"><span>${g.title}</span><span style="color:var(--accent)">${g.result}</span></div>
+      <div style="font-size:11px;color:var(--text-muted);margin-top:3px;">${g.date} • ${g.moves.length} plies • ${g.reason}</div>`;
+    it.onclick = () => startReview(g); b.appendChild(it);
   }
 }
 
-function renderAnalysisPanel(titleEl, subEl, body) {
-  titleEl.textContent = "Analysis Board";
-  subEl.textContent = formatEval(evalPos(state));
-  const lines = document.createElement("div");
-  lines.style.display = "flex"; lines.style.flexDirection = "column"; lines.style.gap = "6px";
+function renderAnalysisPanel(t, s, b) {
+  t.textContent = "Analysis Board"; s.textContent = formatEval(evalPos(state));
   for (const l of analysisTopLines) {
-    const d = document.createElement("div");
-    d.className = "stat-card";
-    d.style.textAlign = "left";
-    d.innerHTML = `<b>${l.san}</b> <span style="color:var(--accent);float:right;">${formatEval(state.turn==="w"?l.score:-l.score)}</span>`;
-    lines.appendChild(d);
+    const d = document.createElement("div"); d.className = "stat-card"; d.style.textAlign = "left";
+    d.innerHTML = `<b>${l.san}</b><span style="color:var(--accent);float:right;">${formatEval(state.turn === "w" ? l.score : -l.score)}</span>`;
+    b.appendChild(d);
   }
-  body.appendChild(lines);
-
-  const fenIn = document.createElement("input");
-  fenIn.className = "input";
-  fenIn.value = toFEN(state);
-  body.appendChild(fenIn);
-
-  const row = document.createElement("div");
-  row.className = "row";
-  const load = document.createElement("button"); load.className = "btn btn-sm"; load.textContent = "Load FEN";
-  load.onclick = () => { try { state = parseFEN(fenIn.value.trim()); updateAnalysisEval(); renderBoard(); renderPanel(); } catch(e){} };
-  const rst = document.createElement("button"); rst.className = "btn btn-sm"; rst.textContent = "Start Pos";
-  rst.onclick = () => { state = startState(); lastMove = null; updateAnalysisEval(); renderBoard(); renderPanel(); };
-  row.append(load, rst);
-  body.appendChild(row);
+  const fi = document.createElement("input"); fi.className = "input"; fi.value = toFEN(state); b.appendChild(fi);
+  const r = document.createElement("div"); r.className = "row";
+  const ld = document.createElement("button"); ld.className = "btn btn-sm"; ld.textContent = "Load FEN"; ld.onclick = () => { try { state = parseFEN(fi.value.trim()); analysisTopLines = getBestMoves(state, 2, 3); renderBoard(); renderPanel(); } catch (e) {} };
+  const rs = document.createElement("button"); rs.className = "btn btn-sm"; rs.textContent = "Start Pos"; rs.onclick = () => { state = startState(); lastMove = null; analysisTopLines = getBestMoves(state, 2, 3); renderBoard(); renderPanel(); };
+  r.append(ld, rs); b.appendChild(r);
 }
 
-function renderSettingsPanel(titleEl, subEl, body) {
-  titleEl.textContent = "Settings";
+function renderSettingsPanel(t, s, b) {
+  t.textContent = "Settings";
   const tg = document.createElement("div");
-  tg.innerHTML = `<label class="field-label">Board Theme</label><div class="theme-grid">
-    ${THEMES.map(t => `<div class="theme-swatch ${settings.theme===t.id?"active":""}" data-t="${t.id}">
-      <div class="swatch-preview"><div style="background:${t.light}"></div><div style="background:${t.dark}"></div></div>${t.name}</div>`).join("")}
-  </div>`;
-  tg.querySelectorAll(".theme-swatch").forEach(el => el.onclick = () => {
-    settings.theme = el.dataset.t; saveSettings(); applyTheme(); renderSettingsPanel(titleEl, subEl, body);
-  });
-  body.appendChild(tg);
-
+  tg.innerHTML = `<label class="field-label">Board Theme</label><div class="theme-grid">${THEMES.map(x => `<div class="theme-swatch ${settings.theme === x.id ? "active" : ""}" data-t="${x.id}"><div class="swatch-preview"><div style="background:${x.light}"></div><div style="background:${x.dark}"></div></div>${x.name}</div>`).join("")}</div>`;
+  tg.querySelectorAll(".theme-swatch").forEach(el => el.onclick = () => { settings.theme = el.dataset.t; saveSettings(); applyTheme(); renderSettingsPanel(t, s, b); });
+  b.appendChild(tg);
   const ps = document.createElement("div");
-  ps.innerHTML = `<label class="field-label" style="margin-top:8px;">Piece Style</label>
-    <select class="input" id="sel-ps">${PIECE_STYLES.map(p => `<option value="${p.id}" ${settings.pieceStyle===p.id?"selected":""}>${p.name}</option>`).join("")}</select>`;
-  ps.querySelector("#sel-ps").onchange = e => { settings.pieceStyle = e.target.value; saveSettings(); renderBoard(); };
-  body.appendChild(ps);
-
-  const mkToggle = (key, lbl) => {
-    const r = document.createElement("div");
-    r.className = "toggle-row";
-    r.innerHTML = `<span>${lbl}</span><input type="checkbox" ${settings[key]?"checked":""}/>`;
-    r.querySelector("input").onchange = e => { settings[key] = e.target.checked; saveSettings(); renderBoard(); };
-    body.appendChild(r);
-  };
-  mkToggle("coords", "Show Coordinates");
-  mkToggle("hints", "Legal Move Dots");
-  mkToggle("sound", "Sound Effects");
-  mkToggle("autoQueen", "Auto-Queen Promotion");
-}
-
-function buildMoveListEl(moves, activeIdx, onClickIdx = null) {
-  const box = document.createElement("div");
-  box.className = "move-list";
-  for (let i = 0; i < moves.length; i += 2) {
-    const row = document.createElement("div");
-    row.className = "move-row";
-    row.innerHTML = `<span class="move-num">${i/2 + 1}.</span>`;
-    const mk = idx => {
-      const c = document.createElement("span");
-      c.className = `move-cell ${idx === activeIdx ? "active" : ""}`;
-      c.textContent = moves[idx] ? moves[idx].san : "";
-      if (onClickIdx && moves[idx]) c.onclick = () => onClickIdx(idx);
-      return c;
-    };
-    row.appendChild(mk(i));
-    row.appendChild(mk(i + 1));
-    box.appendChild(row);
+  ps.innerHTML = `<label class="field-label" style="margin-top:8px;">Piece Style</label><select class="input" id="ps">${PIECE_STYLES.map(p => `<option value="${p.id}" ${settings.pieceStyle === p.id ? "selected" : ""}>${p.name}</option>`).join("")}</select>`;
+  ps.querySelector("#ps").onchange = e => { settings.pieceStyle = e.target.value; saveSettings(); renderBoard(); };
+  b.appendChild(ps);
+  for (const [k, l] of [["coords","Show Coordinates"],["hints","Legal Move Dots"],["sound","Sound Effects"],["autoQueen","Auto-Queen Promotion"]]) {
+    const r = document.createElement("div"); r.className = "toggle-row"; r.innerHTML = `<span>${l}</span><input type="checkbox" ${settings[k] ? "checked" : ""}/>`;
+    r.querySelector("input").onchange = e => { settings[k] = e.target.checked; saveSettings(); renderBoard(); };
+    b.appendChild(r);
   }
-  return box;
 }
 
-/* INIT */
+function buildMoves(moves, activeIdx, onClick = null) {
+  const bx = document.createElement("div"); bx.className = "move-list";
+  for (let i = 0; i < moves.length; i += 2) {
+    const r = document.createElement("div"); r.className = "move-row"; r.innerHTML = `<span class="move-num">${i / 2 + 1}.</span>`;
+    const mk = idx => { const c = document.createElement("span"); c.className = `move-cell ${idx === activeIdx ? "active" : ""}`; c.textContent = moves[idx] ? moves[idx].san : ""; if (onClick && moves[idx]) c.onclick = () => onClick(idx); return c; };
+    r.append(mk(i), mk(i + 1)); bx.appendChild(r);
+  }
+  return bx;
+}
+
 document.getElementById("user-elo-badge").textContent = userElo;
 applyTheme();
 initHiddenEngine();
