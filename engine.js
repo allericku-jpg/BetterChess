@@ -1,7 +1,8 @@
 /* =====================================================================
    BETTERCHESS — ENGINE.JS
    Full Legal Chess Core, Negamax + Alpha-Beta + Quiescence,
-   Silent Stockfish Worker, Tactical Motif Detector & Accuracy Math
+   Silent Stockfish Worker (MultiPV 3), Retry Mistake, Follow-Up Lines,
+   Tactical Motif Detector & Realistic Accuracy Math
    ===================================================================== */
 
 const FILES = "abcdefgh";
@@ -94,13 +95,11 @@ function idxToSq(i) {
 
 function isAttacked(st, idx, by) {
   const r = Math.floor(idx / 8), c = idx % 8;
-  // Pawns
   const pr = by === "w" ? r + 1 : r - 1;
   if (pr >= 0 && pr < 8) {
     if (c > 0) { const p = st.board[pr * 8 + c - 1]; if (p && p.color === by && p.type === "p") return true; }
     if (c < 7) { const p = st.board[pr * 8 + c + 1]; if (p && p.color === by && p.type === "p") return true; }
   }
-  // Knights
   for (const [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) {
     const nr = r + dr, nc = c + dc;
     if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) {
@@ -108,7 +107,6 @@ function isAttacked(st, idx, by) {
       if (p && p.color === by && p.type === "n") return true;
     }
   }
-  // King
   for (let dr = -1; dr <= 1; dr++) {
     for (let dc = -1; dc <= 1; dc++) {
       if (!dr && !dc) continue;
@@ -119,7 +117,6 @@ function isAttacked(st, idx, by) {
       }
     }
   }
-  // Rook / Queen
   for (const [dr, dc] of [[-1,0],[1,0],[0,-1],[0,1]]) {
     let nr = r + dr, nc = c + dc;
     while (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) {
@@ -131,7 +128,6 @@ function isAttacked(st, idx, by) {
       nr += dr; nc += dc;
     }
   }
-  // Bishop / Queen
   for (const [dr, dc] of [[-1,-1],[-1,1],[1,-1],[1,1]]) {
     let nr = r + dr, nc = c + dc;
     while (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) {
@@ -234,12 +230,12 @@ function genLegalMoves(st, capturesOnly = false) {
       }
       if (!capturesOnly && !inCheck(st, us)) {
         if (us === "w" && i === 60) {
-          if (st.castling.includes("K") && !st.board[61] && !st.board[62] && !isAttacked(st, 61, "b") && !isAttacked(st, 62, "b")) push(62, null, false, "K");
-          if (st.castling.includes("Q") && !st.board[59] && !st.board[58] && !st.board[57] && !isAttacked(st, 59, "b") && !isAttacked(st, 58, "b")) push(58, null, false, "Q");
+          if (st.castling.includes("K") && !st.board[61] && !st.board[62] && !isAttacked(st,61,"b") && !isAttacked(st,62,"b")) push(62,null,false,"K");
+          if (st.castling.includes("Q") && !st.board[59] && !st.board[58] && !st.board[57] && !isAttacked(st,59,"b") && !isAttacked(st,58,"b")) push(58,null,false,"Q");
         }
         if (us === "b" && i === 4) {
-          if (st.castling.includes("k") && !st.board[5] && !st.board[6] && !isAttacked(st, 5, "w") && !isAttacked(st, 6, "w")) push(6, null, false, "k");
-          if (st.castling.includes("q") && !st.board[3] && !st.board[2] && !st.board[1] && !isAttacked(st, 3, "w") && !isAttacked(st, 2, "w")) push(2, null, false, "q");
+          if (st.castling.includes("k") && !st.board[5] && !st.board[6] && !isAttacked(st,5,"w") && !isAttacked(st,6,"w")) push(6,null,false,"k");
+          if (st.castling.includes("q") && !st.board[3] && !st.board[2] && !st.board[1] && !isAttacked(st,3,"w") && !isAttacked(st,2,"w")) push(2,null,false,"q");
         }
       }
     }
@@ -290,7 +286,35 @@ function toSAN(st, m, ns) {
   return s;
 }
 
-/* Insufficient Material Check */
+/* Convert UCI string (e.g. "e2e4") to a legal move object */
+function uciToMove(st, uci) {
+  if (!uci || uci.length < 4) return null;
+  const from = sqToIdx(uci.slice(0, 2));
+  const to = sqToIdx(uci.slice(2, 4));
+  const promo = uci[4] ? uci[4].toLowerCase() : null;
+  return genLegalMoves(st).find(m => m.from === from && m.to === to && (m.promo || null) === promo) || null;
+}
+
+/* Convert UCI PV array into readable SAN + FEN steps for Follow-Up playback */
+function pvToSteps(fenStart, uciList = []) {
+  let st = parseFEN(fenStart);
+  const steps = [];
+  for (const uci of uciList.slice(0, 6)) {
+    const mv = uciToMove(st, uci);
+    if (!mv) break;
+    const ns = applyRawMove(st, mv);
+    steps.push({ from: idxToSq(mv.from), to: idxToSq(mv.to), san: toSAN(st, mv, ns), fenAfter: toFEN(ns) });
+    st = ns;
+  }
+  return steps;
+}
+
+/* Retry Mistake helper */
+function isRetryCorrect(uciPlayed, bestFrom, bestTo) {
+  if (!uciPlayed || bestFrom === null || bestTo === null) return false;
+  return sqToIdx(uciPlayed.slice(0, 2)) === bestFrom && sqToIdx(uciPlayed.slice(2, 4)) === bestTo;
+}
+
 function isInsufficientMaterial(st) {
   const pieces = [];
   for (const p of st.board) if (p && p.type !== "k") pieces.push(p);
@@ -299,7 +323,6 @@ function isInsufficientMaterial(st) {
   return false;
 }
 
-/* Material Summary & Captured Pieces */
 function getMaterialSummary(st) {
   const base = { p: 8, n: 2, b: 2, r: 2, q: 1 };
   const cnt = { w: { p:0,n:0,b:0,r:0,q:0 }, b: { p:0,n:0,b:0,r:0,q:0 } };
@@ -326,7 +349,6 @@ function getMaterialSummary(st) {
   };
 }
 
-/* Tactical Motif Detection for Rich Coach Feedback */
 function detectTactic(stBefore, mv, stAfter, bestSan, drop) {
   const movedPiece = stBefore.board[mv.from];
   const oppColor = mv.color === "w" ? "b" : "w";
@@ -342,7 +364,6 @@ function detectTactic(stBefore, mv, stAfter, bestSan, drop) {
   if (mv.castle) {
     return "Castling tucks your king to safety and connects your rooks.";
   }
-  // Check for forks (attacking 2+ higher/undefended pieces or king + piece)
   if (movedPiece && (movedPiece.type === "n" || movedPiece.type === "q" || movedPiece.type === "p")) {
     let targets = 0;
     for (let i = 0; i < 64; i++) {
@@ -359,7 +380,7 @@ function detectTactic(stBefore, mv, stAfter, bestSan, drop) {
   return "";
 }
 
-/* Evaluation + Quiescence Search */
+/* Local Fallback Evaluator + Quiescence Search */
 const CENTER = new Set([27, 28, 35, 36]);
 const NEAR = new Set([18, 19, 20, 21, 26, 29, 34, 37, 42, 43, 44, 45]);
 
@@ -441,11 +462,11 @@ function getBestMoves(st, depth = 2, topN = 3) {
   if (!moves.length) return [];
   return moves.map(m => {
     const ns = applyRawMove(st, m);
-    return { move: m, score: -negamax(ns, depth - 1, -25000, 25000), san: toSAN(st, m, ns) };
+    return { move: m, score: -negamax(ns, depth - 1, -25000, 25000), san: toSAN(st, m, ns), pv: [idxToSq(m.from) + idxToSq(m.to) + (m.promo || "")] };
   }).sort((a, b) => b.score - a.score).slice(0, topN);
 }
 
-/* Silent Stockfish Worker */
+/* Silent Stockfish Worker with MultiPV 3 */
 let sfWorker = null, sfReady = false;
 function initHiddenEngine() {
   if (sfWorker) return;
@@ -455,7 +476,12 @@ function initHiddenEngine() {
     ], { type: "application/javascript" });
     sfWorker = new Worker(URL.createObjectURL(blob));
     sfWorker.postMessage("uci");
-    sfWorker.onmessage = e => { if (e.data === "uciok") sfReady = true; };
+    sfWorker.onmessage = e => {
+      if (e.data === "uciok") {
+        sfWorker.postMessage("setoption name MultiPV value 3");
+        sfReady = true;
+      }
+    };
     sfWorker.onerror = () => { sfReady = false; sfWorker = null; };
   } catch (e) { sfReady = false; }
 }
@@ -463,26 +489,49 @@ function initHiddenEngine() {
 function evalWithSF(fen, depth = 12) {
   return new Promise(res => {
     if (!sfWorker || !sfReady) return res(null);
-    let scoreCp = 0;
-    const t = setTimeout(() => { sfWorker.removeEventListener("message", h); res(null); }, 4500);
+    const pvMap = {};
+    const t = setTimeout(() => {
+      sfWorker.removeEventListener("message", h);
+      resolveLines();
+    }, 4500);
+
+    function resolveLines() {
+      const lines = Object.keys(pvMap)
+        .map(k => pvMap[k])
+        .sort((a, b) => a.rank - b.rank);
+      if (!lines.length) return res(null);
+      res({
+        bestMove: lines[0].pv[0] || null,
+        scoreCp: lines[0].scoreCp,
+        pv: lines[0].pv,
+        lines
+      });
+    }
+
     function h(e) {
       const l = String(e.data || "");
-      if (l.includes("score cp")) {
-        const m = l.match(/score cp (-?\d+)/);
-        if (m) scoreCp = parseInt(m[1], 10);
-      } else if (l.includes("score mate")) {
-        const m = l.match(/score mate (-?\d+)/);
-        if (m) {
-          const pl = parseInt(m[1], 10);
+      if (l.startsWith("info ") && l.includes(" pv ")) {
+        const mpvMatch = l.match(/multipv (\d+)/);
+        const rank = mpvMatch ? parseInt(mpvMatch[1], 10) : 1;
+        let scoreCp = 0;
+        const cpM = l.match(/score cp (-?\d+)/);
+        const mateM = l.match(/score mate (-?\d+)/);
+        if (cpM) scoreCp = parseInt(cpM[1], 10);
+        else if (mateM) {
+          const pl = parseInt(mateM[1], 10);
           scoreCp = pl >= 0 ? (19000 - pl * 10) : (-19000 - pl * 10);
         }
+        const pvStr = l.split(" pv ")[1] || "";
+        const pv = pvStr.trim().split(/\s+/).filter(Boolean);
+        pvMap[rank] = { rank, scoreCp, pv };
       }
       if (l.startsWith("bestmove")) {
         clearTimeout(t);
         sfWorker.removeEventListener("message", h);
-        res({ bestMove: l.split(" ")[1], scoreCp });
+        resolveLines();
       }
     }
+
     sfWorker.addEventListener("message", h);
     sfWorker.postMessage("position fen " + fen);
     sfWorker.postMessage("go depth " + depth);
