@@ -1,22 +1,24 @@
-r" content="#262522" />
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#262522" />
   <title>BetterChess</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
   <style>
-    :root {<!DOCTYPE html>
-<html lang="en" class="dark">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-colo
+    :root {
       --bg-main: #302e2b;
       --bg-panel: #262522;
       --bg-card: #21201d;
       --border: #3c3a37;
-      --accent: #81b64c;
-      --accent-hover: #95c65c;
+      --accent: #e05a5a;
+      --accent-hover: #ec6e6e;
+      --accent-dark: #c44545;
+      --accent-tint: rgba(224, 90, 90, 0.16);
       --text-main: #f1f1f1;
       --text-muted: #989795;
       --sq-light: #ebecd0;
@@ -28,10 +30,13 @@ r" content="#262522" />
     html, body {
       margin: 0;
       padding: 0;
-      background: var(--bg-main);
-      color: var(--text-main);
+      width: 100%;
+      min-height: 100vh;
+      background-color: #302e2b !important;
+      color: #f1f1f1;
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
       overflow-x: hidden;
+      box-sizing: border-box;
     }
     .font-mono-num { font-family: 'JetBrains Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }
     ::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -108,19 +113,32 @@ r" content="#262522" />
       position: relative;
       z-index: 2;
       pointer-events: none;
+      will-change: transform;
     }
     .piece-svg {
       width: 100%;
       height: 100%;
       filter: drop-shadow(0 2px 2px rgba(0,0,0,0.28));
     }
-    .piece-dragging { opacity: 0.25; }
+    .piece-dragging { opacity: 0.22; }
+    .piece-animating {
+      position: fixed;
+      left: 0;
+      top: 0;
+      pointer-events: none;
+      z-index: 9998;
+      will-change: transform;
+      transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+      filter: drop-shadow(0 6px 12px rgba(0,0,0,0.42));
+    }
     .drag-ghost {
       position: fixed;
+      left: 0;
+      top: 0;
       pointer-events: none;
       z-index: 9999;
-      transform: translate(-50%, -50%) scale(1.14);
-      filter: drop-shadow(0 10px 18px rgba(0,0,0,0.5));
+      will-change: transform;
+      filter: drop-shadow(0 12px 20px rgba(0,0,0,0.52));
     }
     .legal-dot {
       position: absolute;
@@ -210,20 +228,20 @@ r" content="#262522" />
     .sidebar-btn.active {
       background: #302e2b;
       color: #f1f1f1;
-      border-left: 3px solid #81b64c;
+      border-left: 3px solid #e05a5a;
     }
     .mobile-nav-btn.active {
-      color: #81b64c;
+      color: #e05a5a;
     }
     .btn-primary {
-      background: #81b64c;
+      background: #e05a5a;
       color: #fff;
       font-weight: 800;
-      box-shadow: 0 4px 0 #537a30;
+      box-shadow: 0 4px 0 #c44545;
       transition: background 0.12s, transform 0.08s;
     }
-    .btn-primary:hover { background: #95c65c; }
-    .btn-primary:active { transform: translateY(2px); box-shadow: 0 2px 0 #537a30; }
+    .btn-primary:hover { background: #ec6e6e; }
+    .btn-primary:active { transform: translateY(2px); box-shadow: 0 2px 0 #c44545; }
     .btn-secondary {
       background: #3c3a37;
       color: #f1f1f1;
@@ -231,24 +249,15 @@ r" content="#262522" />
       transition: background 0.12s;
     }
     .btn-secondary:hover { background: #4b4945; }
-
-    /* Outside coordinates */
-    .coords-outside-wrap {
-      display: grid;
-      grid-template-columns: 16px 1fr;
-      grid-template-rows: 1fr 16px;
-      gap: 2px;
-      width: 100%;
-    }
   </style>
 </head>
-<body class="min-h-screen flex flex-col md:flex-row">
+<body class="min-h-screen w-full flex flex-col md:flex-row" style="background-color: #302e2b; min-height: 100vh; width: 100%;">
 
   <!-- DESKTOP LEFT SIDEBAR -->
   <aside class="hidden md:flex flex-col w-44 lg:w-52 bg-[#262522] border-r border-[#3c3a37] flex-shrink-0 h-screen sticky top-0 z-30">
     <!-- Brand -->
     <div class="px-4 py-4 flex items-center gap-2.5 border-b border-[#3c3a37]/70">
-      <div class="w-8 h-8 rounded-lg bg-[#81b64c] flex items-center justify-center shadow flex-shrink-0">
+      <div class="w-8 h-8 rounded-lg bg-[#e05a5a] flex items-center justify-center shadow flex-shrink-0">
         <svg viewBox="0 0 24 24" class="w-5 h-5 text-white fill-current">
           <path d="M19 22H5v-2h14v2zm-1-4H6l1.5-5.5L6 10l2-2V5l2.5 1.5L13 4l2.5 2.5L18 5v3l-1 4 1 6zM9.5 10a1 1 0 100 2 1 1 0 000-2z"/>
         </svg>
@@ -289,7 +298,7 @@ r" content="#262522" />
         </div>
         <div class="text-right">
           <div class="text-[10px] uppercase tracking-wider text-[#989795] font-bold">Games</div>
-          <div id="sidebarGames" class="font-mono-num text-sm font-bold text-[#81b64c]">0</div>
+          <div id="sidebarGames" class="font-mono-num text-sm font-bold text-[#e05a5a]">0</div>
         </div>
       </div>
     </div>
@@ -298,7 +307,7 @@ r" content="#262522" />
   <!-- MOBILE TOP HEADER -->
   <header class="md:hidden flex items-center justify-between px-3 py-2 bg-[#262522] border-b border-[#3c3a37] sticky top-0 z-30">
     <div class="flex items-center gap-2">
-      <div class="w-7 h-7 rounded-md bg-[#81b64c] flex items-center justify-center">
+      <div class="w-7 h-7 rounded-md bg-[#e05a5a] flex items-center justify-center">
         <svg viewBox="0 0 24 24" class="w-4 h-4 text-white fill-current">
           <path d="M19 22H5v-2h14v2zm-1-4H6l1.5-5.5L6 10l2-2V5l2.5 1.5L13 4l2.5 2.5L18 5v3l-1 4 1 6z"/>
         </svg>
@@ -311,7 +320,7 @@ r" content="#262522" />
   </header>
 
   <!-- MAIN WORKSPACE -->
-  <main class="flex-1 flex flex-col lg:flex-row items-center lg:items-start justify-center gap-4 lg:gap-6 px-2 sm:px-4 lg:px-6 py-3 lg:py-5 pb-20 md:pb-6 max-w-[1380px] mx-auto w-full">
+  <main class="flex-1 flex flex-col lg:flex-row items-center lg:items-start justify-center gap-4 lg:gap-6 px-2 sm:px-4 lg:px-6 py-3 lg:py-5 pb-20 md:pb-6 max-w-[1380px] mx-auto w-full" style="background-color: #302e2b;">
 
     <!-- BOARD COLUMN -->
     <div id="boardColumn" class="w-full max-w-[600px] lg:flex-1 flex flex-col items-center">
@@ -332,13 +341,13 @@ r" content="#262522" />
 
       <!-- Eval Bar + Board Frame -->
       <div class="w-full flex items-stretch gap-1.5">
-        <!-- EVAL BAR: Strictly hidden during active games (Play vs Bot, Coach, 2P). ONLY shown in Game Review & Analysis -->
+        <!-- EVAL BAR: Strictly hidden during active games. ONLY shown in Game Review & Analysis -->
         <div id="evalBar" class="hidden eval-bar w-6 sm:w-7 flex-shrink-0 border border-[#3c3a37]">
           <div id="evalBarFill" class="eval-bar-fill" style="height:50%;"></div>
           <div id="evalBarScore" class="absolute inset-x-0 text-[9px] font-mono-num font-black text-center leading-none py-1 z-10 pointer-events-none select-none text-[#262522] bottom-0">0.0</div>
         </div>
 
-        <!-- Board + optional outside coords -->
+        <!-- Board -->
         <div id="boardShell" class="flex-1 min-w-0">
           <div id="boardOuter" class="relative w-full aspect-square rounded-[4px] overflow-hidden shadow-2xl shadow-black/50 border border-[#3c3a37]">
             <div id="chessBoard" class="board-grid"></div>
@@ -383,7 +392,7 @@ r" content="#262522" />
           <div id="botGrid" class="grid grid-cols-2 gap-1.5 max-h-48 overflow-y-auto pr-1"></div>
         </div>
 
-        <!-- Coach Picker (only when Play vs Coach is chosen) -->
+        <!-- Coach Picker -->
         <div id="coachPickerWrap" class="hidden">
           <div class="text-[11px] uppercase tracking-wider font-bold text-[#989795] mb-1.5">Select Coach</div>
           <div id="coachSelectGrid" class="grid grid-cols-2 gap-1.5 max-h-48 overflow-y-auto pr-1"></div>
@@ -410,14 +419,14 @@ r" content="#262522" />
           <div>
             <div class="text-[11px] uppercase tracking-wider font-bold text-[#989795] mb-1">Side</div>
             <div class="grid grid-cols-3 gap-1">
-              <button data-side="w" class="side-btn py-1.5 rounded text-xs font-bold border border-[#81b64c] bg-[#81b64c]/20 text-[#f1f1f1]">W</button>
+              <button data-side="w" class="side-btn py-1.5 rounded text-xs font-bold border border-[#e05a5a] bg-[#e05a5a]/20 text-[#f1f1f1]">W</button>
               <button data-side="r" class="side-btn py-1.5 rounded text-xs font-bold border border-[#3c3a37] bg-[#21201d] text-[#989795]">Rand</button>
               <button data-side="b" class="side-btn py-1.5 rounded text-xs font-bold border border-[#3c3a37] bg-[#21201d] text-[#989795]">B</button>
             </div>
           </div>
           <div>
             <div class="text-[11px] uppercase tracking-wider font-bold text-[#989795] mb-1">Time Control</div>
-            <select id="timeControlSelect" class="w-full bg-[#21201d] border border-[#3c3a37] rounded px-2 py-1.5 text-xs font-bold text-[#f1f1f1] focus:outline-none focus:border-[#81b64c]">
+            <select id="timeControlSelect" class="w-full bg-[#21201d] border border-[#3c3a37] rounded px-2 py-1.5 text-xs font-bold text-[#f1f1f1] focus:outline-none focus:border-[#e05a5a]">
               <option value="0|0">Unlimited</option>
               <option value="600|0" selected>Rapid 10+0</option>
               <option value="1800|0">Classical 30+0</option>
@@ -443,14 +452,14 @@ r" content="#262522" />
         </div>
       </div>
 
-      <!-- ============ VIEW: GAME REVIEW (Only after game over or from History) ============ -->
+      <!-- ============ VIEW: GAME REVIEW ============ -->
       <div id="view-review" class="view-section hidden p-4 space-y-3">
         <div class="flex items-center justify-between">
           <div>
             <h2 class="text-lg font-extrabold text-[#f1f1f1]">Game Review</h2>
             <div id="revSubtitle" class="text-[11px] text-[#989795]">Detailed move-by-move analysis</div>
           </div>
-          <select id="revCoachSelect" class="bg-[#21201d] border border-[#3c3a37] rounded px-2 py-1 text-xs font-semibold text-[#f1f1f1] max-w-[145px] focus:outline-none focus:border-[#81b64c]"></select>
+          <select id="revCoachSelect" class="bg-[#21201d] border border-[#3c3a37] rounded px-2 py-1 text-xs font-semibold text-[#f1f1f1] max-w-[145px] focus:outline-none focus:border-[#e05a5a]"></select>
         </div>
 
         <!-- Progress Bar -->
@@ -460,7 +469,7 @@ r" content="#262522" />
             <span id="revProgressPct" class="font-mono-num">0%</span>
           </div>
           <div class="w-full h-1.5 bg-[#21201d] rounded-full overflow-hidden">
-            <div id="revProgressBar" class="h-full bg-[#81b64c] transition-all" style="width:0%"></div>
+            <div id="revProgressBar" class="h-full bg-[#e05a5a] transition-all" style="width:0%"></div>
           </div>
         </div>
 
@@ -481,12 +490,12 @@ r" content="#262522" />
           <div class="bg-[#21201d] border border-[#3c3a37] rounded-lg p-2.5 text-center">
             <div class="text-[10px] uppercase tracking-wider text-[#989795] font-bold">White Accuracy</div>
             <div id="revWAcc" class="text-2xl font-mono-num font-black text-[#f1f1f1]">--%</div>
-            <div class="text-[11px] text-[#81b64c] font-bold">Game Elo <span id="revWElo" class="font-mono-num">--</span></div>
+            <div class="text-[11px] text-[#e05a5a] font-bold">Game Elo <span id="revWElo" class="font-mono-num">--</span></div>
           </div>
           <div class="bg-[#21201d] border border-[#3c3a37] rounded-lg p-2.5 text-center">
             <div class="text-[10px] uppercase tracking-wider text-[#989795] font-bold">Black Accuracy</div>
             <div id="revBAcc" class="text-2xl font-mono-num font-black text-[#f1f1f1]">--%</div>
-            <div class="text-[11px] text-[#81b64c] font-bold">Game Elo <span id="revBElo" class="font-mono-num">--</span></div>
+            <div class="text-[11px] text-[#e05a5a] font-bold">Game Elo <span id="revBElo" class="font-mono-num">--</span></div>
           </div>
         </div>
 
@@ -516,7 +525,7 @@ r" content="#262522" />
         <div class="flex items-center justify-between">
           <h2 class="text-lg font-extrabold text-[#f1f1f1]">Learn</h2>
           <div class="flex bg-[#21201d] p-0.5 rounded border border-[#3c3a37]">
-            <button id="learnModeGuided" class="px-2.5 py-1 rounded text-[11px] font-bold bg-[#81b64c] text-white">Learn</button>
+            <button id="learnModeGuided" class="px-2.5 py-1 rounded text-[11px] font-bold bg-[#e05a5a] text-white">Learn</button>
             <button id="learnModePractice" class="px-2.5 py-1 rounded text-[11px] font-bold text-[#989795]">Practice</button>
           </div>
         </div>
@@ -535,7 +544,7 @@ r" content="#262522" />
         <!-- Active Lesson Card -->
         <div class="bg-[#21201d] border border-[#3c3a37] rounded-lg p-3 space-y-2">
           <div class="flex items-center justify-between gap-2">
-            <span id="learnActiveTitle" class="font-bold text-sm text-[#81b64c] truncate">Select a lesson</span>
+            <span id="learnActiveTitle" class="font-bold text-sm text-[#e05a5a] truncate">Select a lesson</span>
             <span id="learnStepText" class="font-mono-num text-xs text-[#989795]">0/0</span>
           </div>
           <p id="learnExplain" class="text-xs text-[#d6d5d2] leading-relaxed">Choose any lesson above to study move-by-move with arrows and explanations.</p>
@@ -580,7 +589,7 @@ r" content="#262522" />
         <div class="space-y-2 pt-2 border-t border-[#3c3a37]">
           <div class="text-[11px] uppercase tracking-wider font-bold text-[#989795]">FEN</div>
           <div class="flex gap-1.5">
-            <input id="anFenInput" type="text" class="flex-1 bg-[#21201d] border border-[#3c3a37] rounded px-2 py-1.5 text-[11px] font-mono-num text-[#f1f1f1] focus:outline-none focus:border-[#81b64c]" />
+            <input id="anFenInput" type="text" class="flex-1 bg-[#21201d] border border-[#3c3a37] rounded px-2 py-1.5 text-[11px] font-mono-num text-[#f1f1f1] focus:outline-none focus:border-[#e05a5a]" />
             <button id="btnAnLoadFen" class="btn-secondary px-3 py-1.5 rounded text-xs">Load</button>
           </div>
           <div class="grid grid-cols-2 gap-2">
@@ -610,15 +619,14 @@ r" content="#262522" />
         <!-- Default Coach -->
         <div>
           <div class="text-[11px] uppercase tracking-wider font-bold text-[#989795] mb-1.5">Default Review Coach</div>
-          <select id="settingsCoach" class="w-full bg-[#21201d] border border-[#3c3a37] rounded px-2.5 py-2 text-xs font-semibold text-[#f1f1f1] focus:outline-none focus:border-[#81b64c]"></select>
+          <select id="settingsCoach" class="w-full bg-[#21201d] border border-[#3c3a37] rounded px-2.5 py-2 text-xs font-semibold text-[#f1f1f1] focus:outline-none focus:border-[#e05a5a]"></select>
         </div>
 
         <!-- Coordinates -->
         <div>
           <div class="text-[11px] uppercase tracking-wider font-bold text-[#989795] mb-1.5">Coordinates</div>
-          <select id="settingsCoords" class="w-full bg-[#21201d] border border-[#3c3a37] rounded px-2.5 py-2 text-xs font-semibold text-[#f1f1f1] focus:outline-none focus:border-[#81b64c]">
+          <select id="settingsCoords" class="w-full bg-[#21201d] border border-[#3c3a37] rounded px-2.5 py-2 text-xs font-semibold text-[#f1f1f1] focus:outline-none focus:border-[#e05a5a]">
             <option value="inside">Inside Board</option>
-            <option value="outside">Outside Board</option>
             <option value="none">None</option>
           </select>
         </div>
@@ -627,19 +635,19 @@ r" content="#262522" />
         <div class="space-y-2.5 pt-2 border-t border-[#3c3a37] text-xs">
           <label class="flex items-center justify-between cursor-pointer">
             <span class="font-medium text-[#d6d5d2]">Show Legal Moves</span>
-            <input id="optLegal" type="checkbox" class="accent-[#81b64c] w-4 h-4" />
+            <input id="optLegal" type="checkbox" class="accent-[#e05a5a] w-4 h-4" />
           </label>
           <label class="flex items-center justify-between cursor-pointer">
             <span class="font-medium text-[#d6d5d2]">Highlight Last Move</span>
-            <input id="optLastMove" type="checkbox" class="accent-[#81b64c] w-4 h-4" />
+            <input id="optLastMove" type="checkbox" class="accent-[#e05a5a] w-4 h-4" />
           </label>
           <label class="flex items-center justify-between cursor-pointer">
             <span class="font-medium text-[#d6d5d2]">Auto-Queen Promotion</span>
-            <input id="optAutoQueen" type="checkbox" class="accent-[#81b64c] w-4 h-4" />
+            <input id="optAutoQueen" type="checkbox" class="accent-[#e05a5a] w-4 h-4" />
           </label>
           <label class="flex items-center justify-between cursor-pointer">
             <span class="font-medium text-[#d6d5d2]">Sound Effects</span>
-            <input id="optSound" type="checkbox" class="accent-[#81b64c] w-4 h-4" />
+            <input id="optSound" type="checkbox" class="accent-[#e05a5a] w-4 h-4" />
           </label>
         </div>
 
@@ -694,7 +702,7 @@ r" content="#262522" />
         </div>
         <div>
           <div class="text-[10px] uppercase text-[#989795] font-bold">Change</div>
-          <div id="goDelta" class="font-mono-num text-lg font-black text-[#81b64c]">+0</div>
+          <div id="goDelta" class="font-mono-num text-lg font-black text-[#e05a5a]">+0</div>
         </div>
       </div>
       <div class="flex gap-2">
@@ -745,7 +753,7 @@ r" content="#262522" />
           o.start(now); o.stop(now + 0.17);
         } else if (type === 'castle') {
           this.play('move');
-          setTimeout(() => this.play('move'), 85);
+          setTimeout(() => this.play('move'), 95);
         } else if (type === 'gameover') {
           [392, 493.88, 587.33].forEach((f, i) => {
             const os = this.ctx.createOscillator(), gn = this.ctx.createGain();
@@ -1052,7 +1060,7 @@ r" content="#262522" />
     { id: 'b5', name: 'Aggressive',  elo: 1550, color: '#ef4444', initials: 'AG', depth: 3, noise: 0.18 },
     { id: 'b6', name: 'Tactician',   elo: 1850, color: '#8b5cf6', initials: 'TC', depth: 3, noise: 0.1 },
     { id: 'b7', name: 'Expert',      elo: 2150, color: '#0ea5e9', initials: 'EX', depth: 3, noise: 0.04 },
-    { id: 'b8', name: 'Master',      elo: 2400, color: '#eab308', initials: 'GM', depth: 4, noise: 0 },
+    { id: 'b8', name: 'Master',      elo: 2500, color: '#eab308', initials: 'GM', depth: 4, noise: 0 },
   ];
 
   /* =========================================================
@@ -1085,26 +1093,12 @@ r" content="#262522" />
           ['f4','Grand Prix Attack! Seizes e5 and prepares a kingside storm.'],
           ['g6','Fianchetto setup.'],['Nf3','Develops cleanly.'],['Bg7','Controls the long diagonal.'],
         ]},
-      { id: 'qgd', name: "Queen's Gambit Declined", eco: 'D30', side: 'b', desc: 'Classic, rock-solid central structure.',
-        moves: [
-          ['d4','Opens central lines.'],['d5','Stands firm in the center.'],
-          ['c4','Challenges d5.'],['e6','Solidly defends d5 and frees the f8-bishop.'],
-          ['Nc3','Develops with pressure.'],['Nf6','Supports d5.'],
-          ['Bg5','Pins the knight to the queen.'],['Be7','Unpins comfortably and prepares O-O.'],
-        ]},
       { id: 'italian', name: 'Italian Game', eco: 'C50', side: 'w', desc: 'Giuoco Piano targeting f7 and quick castling.',
         moves: [
           ['e4','Claims center.'],['e5','Symmetrical reply.'],
           ['Nf3','Attacks e5 with tempo.'],['Nc6','Defends e5.'],
           ['Bc4','Targets the weak f7 square.'],['Bc5','Eyes f2.'],
           ['c3','Prepares a powerful d4 center.'],['Nf6','Counterattacks e4.'],
-        ]},
-      { id: 'ruylopez', name: 'Ruy Lopez (Spanish)', eco: 'C60', side: 'w', desc: 'The timeless strategic opening.',
-        moves: [
-          ['e4','Opens lines.'],['e5','Claims e5.'],
-          ['Nf3','Attacks e5.'],['Nc6','Defends e5.'],
-          ['Bb5','Pressures the defender of e5!'],['a6','Morphy Defense asks the bishop a question.'],
-          ['Ba4','Keeps the pin alive.'],['Nf6','Develops and hits e4.'],
         ]},
       { id: 'london', name: 'London System', eco: 'D02', side: 'w', desc: 'Dependable pyramid structure with safe king.',
         moves: [
@@ -1113,12 +1107,26 @@ r" content="#262522" />
           ['e3','Supports d4 and opens f1-bishop.'],['c5','Challenges d4.'],
           ['c3','Completes the sturdy London triangle.'],['Nc6','Increases pressure.'],
         ]},
-      { id: 'sicilian', name: 'Sicilian Defense', eco: 'B90', side: 'b', desc: 'Asymmetric fight for the win.',
+      { id: 'ruylopez', name: 'Ruy Lopez', eco: 'C60', side: 'w', desc: 'The timeless strategic opening.',
+        moves: [
+          ['e4','Opens lines.'],['e5','Claims e5.'],
+          ['Nf3','Attacks e5.'],['Nc6','Defends e5.'],
+          ['Bb5','Pressures the defender of e5!'],['a6','Morphy Defense asks the bishop a question.'],
+          ['Ba4','Keeps the pin alive.'],['Nf6','Develops and hits e4.'],
+        ]},
+      { id: 'sicilian', name: 'Sicilian Najdorf', eco: 'B90', side: 'b', desc: 'Sharpest fighting defense against 1.e4.',
         moves: [
           ['e4','Claims the center.'],['c5','Fights for d4 asymmetrically.'],
           ['Nf3','Prepares d4.'],['d6','Controls e5 and keeps options open.'],
           ['d4','Open Sicilian!'],['cxd4','Trades a wing pawn for a center pawn.'],
           ['Nxd4','Centralizes the knight.'],['Nf6','Attacks e4 immediately.'],
+        ]},
+      { id: 'kid', name: "King's Indian Defense", eco: 'E60', side: 'b', desc: 'Hypermodern fianchetto and counterattack.',
+        moves: [
+          ['d4','Controls center.'],['Nf6','Flexible knight move.'],
+          ['c4','Claims space.'],['g6','Prepares ...Bg7.'],
+          ['Nc3','Builds center.'],['Bg7','Controls the long diagonal.'],
+          ['e4','Full classical center.'],['d6','Prepares ...O-O and ...e5.'],
         ]},
       { id: 'french', name: 'French Defense', eco: 'C00', side: 'b', desc: 'Counterattacking chain against e4.',
         moves: [
@@ -1133,26 +1141,6 @@ r" content="#262522" />
           ['d4','Builds a center.'],['d5','Challenges e4.'],
           ['Nc3','Defends e4.'],['dxe4','Releases central tension.'],
           ['Nxe4','Centralizes knight.'],['Bf5','Develops bishop with tempo.'],
-        ]},
-      { id: 'kid', name: "King's Indian Defense", eco: 'E60', side: 'b', desc: 'Hypermodern fianchetto and counterattack.',
-        moves: [
-          ['d4','Controls center.'],['Nf6','Flexible knight move.'],
-          ['c4','Claims space.'],['g6','Prepares ...Bg7.'],
-          ['Nc3','Builds center.'],['Bg7','Controls the long diagonal.'],
-          ['e4','Full classical center.'],['d6','Prepares ...O-O and ...e5.'],
-        ]},
-      { id: 'scand', name: 'Scandinavian Defense', eco: 'B01', side: 'b', desc: 'Immediate challenge to 1.e4.',
-        moves: [
-          ['e4','Opens center.'],['d5','Strikes e4 on move 1.'],
-          ['exd5','Captures the pawn.'],['Qxd5','Recaptures actively.'],
-          ['Nc3','Develops with tempo.'],['Qa5','Keeps pressure on the queenside.'],
-        ]},
-      { id: 'vienna', name: 'Vienna Game', eco: 'C25', side: 'w', desc: 'Tricky attacking setup supporting f4.',
-        moves: [
-          ['e4','Claims center.'],['e5','Matches.'],
-          ['Nc3','Guards e4 and prepares f4.'],['Nf6','Attacks e4.'],
-          ['f4','Vienna Gambit strikes the center!'],['d5','Best counterattack.'],
-          ['fxe5','Gains central space.'],['Nxe4','Active knight.'],
         ]},
     ],
     middlegames: [
@@ -1497,7 +1485,7 @@ r" content="#262522" />
   }
 
   /* =========================================================
-     6. FAST BUILT-IN ENGINE (NEGAMAX + ALPHA-BETA + QUIESCENCE + PeSTO)
+     6. BUILT-IN ENGINE (NEGAMAX + ALPHA-BETA + QUIESCENCE + PeSTO)
      ========================================================= */
   const PVAL = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 20000 };
   const PST = {
@@ -1606,26 +1594,62 @@ r" content="#262522" />
   const saveHistory = () => localStorage.setItem('bc_history', JSON.stringify(history));
 
   let game = new Chess();
-  let view = 'play'; // play | learn | history | analysis | settings | review
-  let playMode = 'bot'; // bot | coach | local
+  let view = 'play';
+  let playMode = 'bot';
   let selectedBot = BOTS[2];
   let selectedCoach = COACHES.find(c => c.id === settings.coachId) || COACHES[0];
   let sidePref = 'w', playerColor = 'w', flipped = false;
-  let viewIdx = -1; // -1 = live
+  let viewIdx = -1;
   let selectedSq = null, legalSq = [], arrows = [], marks = new Map();
   let clock = { w: 600, b: 600, inc: 0, timer: null };
   let reviewData = null, reviewTimer = null, reviewMeta = null;
-  let activeOverlayBadge = null; // { sq, sym, cls }
+  let activeOverlayBadge = null;
   let pendingRetry = false;
-
-  // Learn state
   let learnCat = 'openings', learnMode = 'learn', activeLesson = LEARN_DATA.openings[0], learnStep = 0;
-
-  // Drag state
   let drag = null;
 
   /* =========================================================
-     9. RENDERING & STRICT VISIBILITY RULES
+     9. SMOOTH PIECE SLIDING ANIMATION HELPER
+     ========================================================= */
+  function animatePieceSlide(fromSq, toSq, pieceChar, onDone) {
+    const fromEl = boardEl.querySelector(`[data-sq="${fromSq}"]`);
+    const toEl = boardEl.querySelector(`[data-sq="${toSq}"]`);
+    if (!fromEl || !toEl || !pieceChar) {
+      if (onDone) onDone();
+      return;
+    }
+    const fRect = fromEl.getBoundingClientRect();
+    const tRect = toEl.getBoundingClientRect();
+    const flyer = document.createElement('div');
+    flyer.className = 'piece-animating';
+    flyer.style.width = `${fRect.width * 0.9}px`;
+    flyer.style.height = `${fRect.height * 0.9}px`;
+    const offsetX = fRect.width * 0.05;
+    const offsetY = fRect.height * 0.05;
+    flyer.style.transform = `translate3d(${fRect.left + offsetX}px, ${fRect.top + offsetY}px, 0)`;
+    flyer.innerHTML = getPieceSVG(pieceChar);
+    document.body.appendChild(flyer);
+
+    if (onDone) onDone();
+
+    const destWrap = boardEl.querySelector(`[data-sq="${toSq}"] .piece-wrap`);
+    if (destWrap) destWrap.style.opacity = '0';
+
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        flyer.style.transform = `translate3d(${tRect.left + offsetX}px, ${tRect.top + offsetY}px, 0)`;
+      });
+    });
+
+    setTimeout(() => {
+      flyer.remove();
+      const dw = boardEl.querySelector(`[data-sq="${toSq}"] .piece-wrap`);
+      if (dw) dw.style.opacity = '1';
+    }, 290);
+  }
+
+  /* =========================================================
+     10. RENDERING & STRICT VISIBILITY RULES
      ========================================================= */
   const boardEl = document.getElementById('chessBoard');
   const arrowLayer = document.getElementById('arrowLayer');
@@ -1766,8 +1790,8 @@ r" content="#262522" />
       const wm = game.history[i], bm = game.history[i + 1];
       html += `<div class="grid grid-cols-12 gap-1 px-1.5 py-0.5 rounded hover:bg-[#302e2b]">
         <span class="col-span-2 text-[#989795]">${i/2+1}.</span>
-        <button data-mi="${i}" class="pmv col-span-5 text-left px-1 rounded ${(viewIdx===i||(viewIdx===-1&&i===game.history.length-1))?'bg-[#81b64c]/25 text-[#f1f1f1] font-bold':'text-[#d6d5d2]'}">${wm.san}</button>
-        ${bm?`<button data-mi="${i+1}" class="pmv col-span-5 text-left px-1 rounded ${(viewIdx===i+1||(viewIdx===-1&&i+1===game.history.length-1))?'bg-[#81b64c]/25 text-[#f1f1f1] font-bold':'text-[#d6d5d2]'}">${bm.san}</button>`:'<span class="col-span-5"></span>'}
+        <button data-mi="${i}" class="pmv col-span-5 text-left px-1 rounded ${(viewIdx===i||(viewIdx===-1&&i===game.history.length-1))?'bg-[#e05a5a]/25 text-[#f1f1f1] font-bold':'text-[#d6d5d2]'}">${wm.san}</button>
+        ${bm?`<button data-mi="${i+1}" class="pmv col-span-5 text-left px-1 rounded ${(viewIdx===i+1||(viewIdx===-1&&i+1===game.history.length-1))?'bg-[#e05a5a]/25 text-[#f1f1f1] font-bold':'text-[#d6d5d2]'}">${bm.san}</button>`:'<span class="col-span-5"></span>'}
       </div>`;
     }
     el.innerHTML = html;
@@ -1776,10 +1800,10 @@ r" content="#262522" />
   }
 
   /* =========================================================
-     10. DRAG-AND-DROP + CLICK-TO-MOVE (POINTER EVENTS)
+     11. GPU-ACCELERATED DRAG-AND-DROP + CLICK-TO-MOVE
      ========================================================= */
   function onSquarePointerDown(e, sq) {
-    if (e.button === 2) return; // right-click handled by contextmenu
+    if (e.button === 2) return;
     if (viewIdx !== -1 && viewIdx < game.history.length - 1 && view === 'play') { viewIdx = -1; renderBoard(); return; }
     if (view === 'play' && game.status().over) return;
     marks.clear();
@@ -1787,25 +1811,24 @@ r" content="#262522" />
     const [r, f] = game.sqToRC(sq);
     const p = game.board[r][f];
 
-    // If a piece is already selected and clicked square is a legal destination -> move immediately
     if (selectedSq && legalSq.some(m => m.to === sq)) {
-      attemptMove(selectedSq, sq);
+      attemptMove(selectedSq, sq, true);
       return;
     }
 
     if (p && game.colorOf(p) === game.turn) {
       selectedSq = sq;
       legalSq = game.legalMoves().filter(m => m.from === sq);
-      const cell = boardEl.querySelector(`[data-sq="${sq}"]`);
       const rect = boardEl.getBoundingClientRect();
       const size = rect.width / 8;
       const ghost = document.createElement('div');
       ghost.className = 'drag-ghost';
-      ghost.style.width = `${size}px`; ghost.style.height = `${size}px`;
-      ghost.style.left = `${e.clientX}px`; ghost.style.top = `${e.clientY}px`;
+      ghost.style.width = `${size}px`;
+      ghost.style.height = `${size}px`;
+      ghost.style.transform = `translate3d(${e.clientX - size / 2}px, ${e.clientY - size / 2}px, 0) scale(1.12)`;
       ghost.innerHTML = getPieceSVG(p);
       document.body.appendChild(ghost);
-      drag = { from: sq, ghost, startX: e.clientX, startY: e.clientY, moved: false };
+      drag = { from: sq, ghost, size, startX: e.clientX, startY: e.clientY, moved: false };
       renderBoard();
       const orig = boardEl.querySelector(`[data-sq="${sq}"] .piece-wrap`);
       if (orig) orig.classList.add('piece-dragging');
@@ -1817,28 +1840,37 @@ r" content="#262522" />
   }
   function onPointerMove(e) {
     if (!drag) return;
-    drag.ghost.style.left = `${e.clientX}px`;
-    drag.ghost.style.top = `${e.clientY}px`;
+    drag.ghost.style.transform = `translate3d(${e.clientX - drag.size / 2}px, ${e.clientY - drag.size / 2}px, 0) scale(1.12)`;
     if (Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) > 6) drag.moved = true;
   }
   function onPointerUp(e) {
     window.removeEventListener('pointermove', onPointerMove);
     if (!drag) return;
-    const { from, ghost, moved } = drag;
-    ghost.remove();
+    const { from, ghost, size, moved } = drag;
     drag = null;
     if (moved) {
       const target = document.elementFromPoint(e.clientX, e.clientY);
       const sqEl = target ? target.closest('.square') : null;
       const to = sqEl ? sqEl.dataset.sq : null;
       if (to && to !== from && legalSq.some(m => m.to === to)) {
-        attemptMove(from, to);
+        ghost.remove();
+        attemptMove(from, to, false);
+        return;
+      }
+      // Smoothly return dragged piece back to origin if illegal drop
+      const origEl = boardEl.querySelector(`[data-sq="${from}"]`);
+      if (origEl) {
+        const oRect = origEl.getBoundingClientRect();
+        ghost.style.transition = 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)';
+        ghost.style.transform = `translate3d(${oRect.left + oRect.width * 0.05}px, ${oRect.top + oRect.height * 0.05}px, 0) scale(1)`;
+        setTimeout(() => { ghost.remove(); renderBoard(); }, 225);
         return;
       }
     }
+    ghost.remove();
     renderBoard();
   }
-  function attemptMove(from, to) {
+  function attemptMove(from, to, animate = true) {
     const m = legalSq.find(x => x.to === to);
     if (!m) { selectedSq = null; legalSq = []; renderBoard(); return; }
     if (m.promo && !settings.autoQueen) {
@@ -1849,17 +1881,16 @@ r" content="#262522" />
         const btn = document.createElement('button');
         btn.className = 'w-14 h-14 rounded-lg bg-[#21201d] hover:bg-[#3c3a37] border border-[#3c3a37] flex items-center justify-center';
         btn.innerHTML = getPieceSVG(pr);
-        btn.onclick = () => { modal.classList.add('hidden'); executeMove({ from, to, promo: pr.toLowerCase() }); };
+        btn.onclick = () => { modal.classList.add('hidden'); executeMove({ from, to, promo: pr.toLowerCase() }, animate); };
         box.appendChild(btn);
       });
       modal.classList.remove('hidden');
       return;
     }
-    executeMove({ from, to, promo: m.promo ? 'q' : undefined });
+    executeMove({ from, to, promo: m.promo ? 'q' : undefined }, animate);
   }
 
-  function executeMove(moveObj) {
-    // Learn Practice Mode
+  function executeMove(moveObj, animate = true) {
     if (view === 'learn' && learnMode === 'practice') {
       const exp = activeLesson.moves[learnStep];
       const test = game.clone();
@@ -1867,12 +1898,16 @@ r" content="#262522" />
       if (tr && exp && tr.san.replace(/[+#]/g,'') === exp[0].replace(/[+#]/g,'')) {
         const r = game.move(moveObj); playSfx(r);
         learnStep++; selectedSq = null; legalSq = []; arrows = [];
-        updateLearnUI(); renderBoard();
+        updateLearnUI();
+        if (animate) animatePieceSlide(r.from, r.to, r.piece, renderBoard); else renderBoard();
         if (learnStep < activeLesson.moves.length) {
           setTimeout(() => {
             const nxt = activeLesson.moves[learnStep];
-            if (nxt) { const rr = game.move(nxt[0]); if (rr) playSfx(rr); learnStep++; updateLearnUI(); renderBoard(); }
-          }, 380);
+            if (nxt) {
+              const rr = game.move(nxt[0]);
+              if (rr) { playSfx(rr); learnStep++; updateLearnUI(); animatePieceSlide(rr.from, rr.to, rr.piece, renderBoard); }
+            }
+          }, 420);
         } else toast('Lesson complete!');
       } else {
         toast('Try again! Find the lesson move.');
@@ -1894,7 +1929,6 @@ r" content="#262522" />
 
     if (clock.timer && clock.inc) clock[res.piece === res.piece.toUpperCase() ? 'w' : 'b'] += clock.inc;
 
-    // Coach live feedback (ONLY when playMode === 'coach')
     if (view === 'play' && playMode === 'coach' && bestBefore && game.turn !== playerColor) {
       const after = search(game, 1, 1)[0];
       const wb = cpToWin(playerColor === 'w' ? bestBefore.cp : -bestBefore.cp);
@@ -1906,13 +1940,15 @@ r" content="#262522" />
       const bg = document.getElementById('activeCoachBadge');
       bg.textContent = `${cls.sym} ${cls.key}`; bg.className = `px-1.5 py-0.5 rounded text-[10px] font-bold ${cls.cls}`; bg.classList.remove('hidden');
       document.getElementById('activeCoachRetryRow').classList.toggle('hidden', !bad);
-      if (bad) { pendingRetry = true; renderBoard(); return; }
+      if (bad) { pendingRetry = true; if (animate) animatePieceSlide(res.from, res.to, res.piece, renderBoard); else renderBoard(); return; }
     }
 
-    renderBoard();
+    if (animate) animatePieceSlide(res.from, res.to, res.piece, renderBoard);
+    else renderBoard();
+
     if (view === 'analysis') { runAnalysis(); return; }
     if (checkGameOver()) return;
-    if (view === 'play' && playMode !== 'local' && game.turn !== playerColor) setTimeout(aiMove, 280);
+    if (view === 'play' && playMode !== 'local' && game.turn !== playerColor) setTimeout(aiMove, 360);
   }
   function playSfx(r) {
     if (game.inCheck()) sfx.play('check');
@@ -1929,7 +1965,11 @@ r" content="#262522" />
     let pick = cands[0];
     if (noise > 0 && Math.random() < noise && cands[1]) pick = cands[Math.random() < 0.6 ? 1 : Math.min(2, cands.length - 1)];
     const r = game.move({ from: pick.move.from, to: pick.move.to, promo: pick.move.promo });
-    if (r) { playSfx(r); renderBoard(); checkGameOver(); }
+    if (r) {
+      playSfx(r);
+      animatePieceSlide(r.from, r.to, r.piece, renderBoard);
+      checkGameOver();
+    }
   }
   function checkGameOver() {
     const st = game.status();
@@ -1957,14 +1997,14 @@ r" content="#262522" />
     document.getElementById('goSubtitle').textContent = isDraw ? 'Game drawn.' : `${st.winner === 'w' ? 'White' : 'Black'} wins!`;
     document.getElementById('goRating').textContent = stats.rating;
     document.getElementById('goDelta').textContent = (delta >= 0 ? '+' : '') + delta;
-    document.getElementById('goDelta').className = `font-mono-num text-lg font-black ${delta >= 0 ? 'text-[#81b64c]' : 'text-[#f28482]'}`;
+    document.getElementById('goDelta').className = `font-mono-num text-lg font-black ${delta >= 0 ? 'text-[#e05a5a]' : 'text-[#f28482]'}`;
     document.getElementById('gameOverModal').classList.remove('hidden');
     reviewMeta = gEntry;
     return true;
   }
 
   /* =========================================================
-     11. CLOCKS
+     12. CLOCKS
      ========================================================= */
   const fmtC = s => { s = Math.max(0, Math.floor(s)); return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`; };
   function stopClock() { clearInterval(clock.timer); clock.timer = null; }
@@ -1984,7 +2024,7 @@ r" content="#262522" />
   }
 
   /* =========================================================
-     12. GAME REVIEW WITH AUTO-PLAY & 15 COACHES
+     13. GAME REVIEW WITH AUTO-PLAY & 15 COACHES
      ========================================================= */
   function stopReviewAuto() {
     clearInterval(reviewTimer); reviewTimer = null;
@@ -2026,7 +2066,7 @@ r" content="#262522" />
       const cls = replay.status().type === 'Checkmate' ? { key: 'Checkmate', sym: '#', cls: 'cls-best' } : classify(dw, isBest, isBook);
       counts[cls.key] = (counts[cls.key] || 0) + 1;
       if (!isBook) { if (side === 'w') wLoss.push(dw); else bLoss.push(dw); }
-      data.push({ idx: i, san: played.san, to: played.m.to, side, cp: afterCp, winPct: cpToWin(afterCp), cls, bestSan, bestMove });
+      data.push({ idx: i, san: played.san, from: played.m.from, to: played.m.to, piece: played.m.piece, side, cp: afterCp, winPct: cpToWin(afterCp), cls, bestSan, bestMove });
       const pct = Math.round(((i + 1) / total) * 100);
       bar.style.width = `${pct}%`; pctEl.textContent = `${pct}%`;
       await new Promise(r => setTimeout(r, 8));
@@ -2053,7 +2093,7 @@ r" content="#262522" />
 
     reviewData = data;
     wrap.classList.add('hidden');
-    showRevStep(0);
+    showRevStep(0, false);
   }
   function updateCoachReviewCard(c) {
     document.getElementById('revCoachPortrait').innerHTML = portraitSVG(c);
@@ -2064,40 +2104,42 @@ r" content="#262522" />
     const pts = data.map((r, i) => `${((i/Math.max(1,data.length-1))*w).toFixed(1)},${(h-(r.winPct/100)*h).toFixed(1)}`);
     svg.innerHTML = `<line x1="0" y1="${h/2}" x2="${w}" y2="${h/2}" stroke="#4a4844" stroke-dasharray="4"/>
       <polygon points="0,${h} ${pts.join(' ')} ${w},${h}" fill="rgba(241,241,241,0.22)"/>
-      <polyline points="${pts.join(' ')}" fill="none" stroke="#81b64c" stroke-width="2"/>`;
+      <polyline points="${pts.join(' ')}" fill="none" stroke="#e05a5a" stroke-width="2"/>`;
     svg.onclick = e => {
       stopReviewAuto();
       const rc = svg.getBoundingClientRect();
       showRevStep(Math.min(data.length - 1, Math.max(0, Math.round(((e.clientX - rc.left) / rc.width) * (data.length - 1)))));
     };
   }
-  function showRevStep(idx) {
+  function showRevStep(idx, animate = true) {
     if (!reviewData || !reviewData.length) return;
     idx = Math.max(0, Math.min(reviewData.length - 1, idx));
     const r = reviewData[idx];
+    const isStepForward = animate && viewIdx === idx - 1;
     viewIdx = idx;
     activeOverlayBadge = { sq: r.to, sym: r.cls.sym, cls: r.cls.cls };
-    arrows = r.bestMove && r.cls.key !== 'Best' && r.cls.key !== 'Book' ? [{ from: r.bestMove.from, to: r.bestMove.to, color: '#81b64c' }] : [];
+    arrows = r.bestMove && r.cls.key !== 'Best' && r.cls.key !== 'Book' ? [{ from: r.bestMove.from, to: r.bestMove.to, color: '#e05a5a' }] : [];
     updateEvalBar(r.cp);
     const quote = selectedCoach.quotes[r.cls.key] || 'Interesting move.';
     const extra = (r.cls.key === 'Blunder' || r.cls.key === 'Mistake' || r.cls.key === 'Inaccuracy') ? ` Best was ${r.bestSan}.` : '';
     document.getElementById('revCoachQuote').textContent = `${r.san}: ${quote}${extra}`;
     const mb = document.getElementById('revMoveBadge');
     mb.textContent = `${r.cls.sym} ${r.cls.key}`; mb.className = `px-2 py-0.5 rounded text-[10px] font-black uppercase ${r.cls.cls}`;
-    renderBoard();
+    if (isStepForward) animatePieceSlide(r.from, r.to, r.piece, renderBoard);
+    else renderBoard();
   }
 
   /* =========================================================
-     13. ANALYSIS, HISTORY, LEARN, SETTINGS RENDERERS
+     14. ANALYSIS, HISTORY, LEARN, SETTINGS RENDERERS
      ========================================================= */
   function runAnalysis() {
     const g = getDisplayedGame();
     const lines = search(g, 2, 3);
-    if (lines[0]) { updateEvalBar(lines[0].cp); arrows = [{ from: lines[0].move.from, to: lines[0].move.to, color: '#81b64c' }]; }
+    if (lines[0]) { updateEvalBar(lines[0].cp); arrows = [{ from: lines[0].move.from, to: lines[0].move.to, color: '#e05a5a' }]; }
     renderArrows();
     document.getElementById('analysisLines').innerHTML = lines.map((l, i) => `
       <div class="bg-[#21201d] border border-[#3c3a37] rounded px-3 py-2 flex items-center justify-between text-xs font-mono-num">
-        <span class="font-bold ${l.cp>=0?'text-[#81b64c]':'text-[#f28482]'}">${(l.cp>=0?'+':'')+(l.cp/100).toFixed(2)}</span>
+        <span class="font-bold ${l.cp>=0?'text-[#e05a5a]':'text-[#f28482]'}">${(l.cp>=0?'+':'')+(l.cp/100).toFixed(2)}</span>
         <span class="font-bold text-[#f1f1f1]">${i+1}. ${l.san}</span>
         <span class="text-[#989795]">${l.move.from}→${l.move.to}</span>
       </div>`).join('');
@@ -2125,7 +2167,7 @@ r" content="#262522" />
   function renderLearnList() {
     const items = LEARN_DATA[learnCat];
     document.getElementById('learnLessonList').innerHTML = items.map(it => `
-      <button data-lid="${it.id}" class="lsn-btn w-full text-left p-2.5 rounded-lg border transition ${activeLesson.id===it.id?'bg-[#81b64c]/15 border-[#81b64c]':'bg-[#21201d] border-[#3c3a37] hover:border-[#5e5c57]'}">
+      <button data-lid="${it.id}" class="lsn-btn w-full text-left p-2.5 rounded-lg border transition ${activeLesson.id===it.id?'bg-[#e05a5a]/15 border-[#e05a5a]':'bg-[#21201d] border-[#3c3a37] hover:border-[#5e5c57]'}">
         <div class="flex items-center justify-between gap-2">
           <span class="font-bold text-xs text-[#f1f1f1]">${it.name}</span>
           <span class="text-[9px] font-mono-num px-1.5 py-0.5 rounded bg-[#302e2b] text-[#989795]">${it.eco}</span>
@@ -2151,7 +2193,7 @@ r" content="#262522" />
       const [san, exp] = activeLesson.moves[learnStep];
       if (learnMode === 'learn') {
         const tmp = game.clone(); const mv = tmp.move(san);
-        arrows = mv ? [{ from: mv.from, to: mv.to, color: '#81b64c' }] : [];
+        arrows = mv ? [{ from: mv.from, to: mv.to, color: '#e05a5a' }] : [];
         document.getElementById('learnExplain').textContent = `${san}: ${exp}`;
       } else {
         arrows = [];
@@ -2164,14 +2206,14 @@ r" content="#262522" />
   }
   function renderSettingsUI() {
     document.getElementById('settingsThemes').innerHTML = Object.entries(THEMES).map(([k, t]) => `
-      <button data-th="${k}" class="th-btn p-1.5 rounded border ${settings.theme===k?'border-[#81b64c] bg-[#81b64c]/15':'border-[#3c3a37] bg-[#21201d]'}">
+      <button data-th="${k}" class="th-btn p-1.5 rounded border ${settings.theme===k?'border-[#e05a5a] bg-[#e05a5a]/15':'border-[#3c3a37] bg-[#21201d]'}">
         <div class="grid grid-cols-2 h-6 rounded-sm overflow-hidden"><div style="background:${t.light}"></div><div style="background:${t.dark}"></div></div>
         <div class="text-[10px] font-bold text-[#d6d5d2] mt-1">${t.name}</div>
       </button>`).join('');
     document.querySelectorAll('.th-btn').forEach(b => b.onclick = () => { settings.theme = b.dataset.th; saveSettings(); applyTheme(); renderSettingsUI(); renderBoard(); });
 
     document.getElementById('settingsPieces').innerHTML = Object.entries(PIECE_SETS).map(([k, s]) => `
-      <button data-ps="${k}" class="ps-btn px-2 py-1.5 rounded border flex items-center gap-2 ${settings.pieceSet===k?'border-[#81b64c] bg-[#81b64c]/15':'border-[#3c3a37] bg-[#21201d]'}">
+      <button data-ps="${k}" class="ps-btn px-2 py-1.5 rounded border flex items-center gap-2 ${settings.pieceSet===k?'border-[#e05a5a] bg-[#e05a5a]/15':'border-[#3c3a37] bg-[#21201d]'}">
         <div class="w-7 h-7">${getPieceSVG('N', k)}</div>
         <span class="text-xs font-bold text-[#f1f1f1]">${s.name}</span>
       </button>`).join('');
@@ -2228,14 +2270,14 @@ r" content="#262522" />
       document.getElementById('topName').textContent = selectedBot.name;
       document.getElementById('topElo').textContent = `(${selectedBot.elo})`;
     }
-    document.getElementById('bottomPortrait').innerHTML = portraitSVG({ color: '#81b64c', initials: 'YOU' });
+    document.getElementById('bottomPortrait').innerHTML = portraitSVG({ color: '#e05a5a', initials: 'YOU' });
     document.getElementById('bottomElo').textContent = `(${stats.rating})`;
     startClock(); renderBoard();
     if (playMode !== 'local' && playerColor === 'b') setTimeout(aiMove, 400);
   }
 
   /* =========================================================
-     14. WIRE EVENTS & BOOT
+     15. WIRE EVENTS & BOOT
      ========================================================= */
   document.querySelectorAll('[data-nav]').forEach(b => b.onclick = () => switchView(b.dataset.nav));
   document.getElementById('playModeBot').onclick = () => {
@@ -2267,14 +2309,14 @@ r" content="#262522" />
 
   function renderPickers() {
     document.getElementById('botGrid').innerHTML = BOTS.map(b => `
-      <button data-bi="${b.id}" class="bot-pk flex items-center gap-2 p-2 rounded-md border text-left ${selectedBot.id===b.id?'border-[#81b64c] bg-[#81b64c]/15':'border-[#3c3a37] bg-[#21201d]'}">
+      <button data-bi="${b.id}" class="bot-pk flex items-center gap-2 p-2 rounded-md border text-left ${selectedBot.id===b.id?'border-[#e05a5a] bg-[#e05a5a]/15':'border-[#3c3a37] bg-[#21201d]'}">
         <div class="w-8 h-8 rounded overflow-hidden flex-shrink-0">${portraitSVG(b)}</div>
         <div class="min-w-0"><div class="text-xs font-bold truncate">${b.name}</div><div class="text-[10px] font-mono-num text-[#989795]">${b.elo}</div></div>
       </button>`).join('');
     document.querySelectorAll('.bot-pk').forEach(b => b.onclick = () => { selectedBot = BOTS.find(x => x.id === b.dataset.bi); renderPickers(); });
 
     document.getElementById('coachSelectGrid').innerHTML = COACHES.map(c => `
-      <button data-ci="${c.id}" class="co-pk flex items-center gap-2 p-2 rounded-md border text-left ${selectedCoach.id===c.id?'border-[#81b64c] bg-[#81b64c]/15':'border-[#3c3a37] bg-[#21201d]'}">
+      <button data-ci="${c.id}" class="co-pk flex items-center gap-2 p-2 rounded-md border text-left ${selectedCoach.id===c.id?'border-[#e05a5a] bg-[#e05a5a]/15':'border-[#3c3a37] bg-[#21201d]'}">
         <div class="w-8 h-8 rounded overflow-hidden flex-shrink-0">${portraitSVG(c)}</div>
         <div class="min-w-0"><div class="text-xs font-bold truncate">${c.name}</div><div class="text-[10px] font-mono-num text-[#989795]">${c.title} • ${c.elo}</div></div>
       </button>`).join('');
@@ -2284,33 +2326,33 @@ r" content="#262522" />
   document.querySelectorAll('.side-btn').forEach(b => b.onclick = () => {
     sidePref = b.dataset.side;
     document.querySelectorAll('.side-btn').forEach(x => x.className = 'side-btn py-1.5 rounded text-xs font-bold border border-[#3c3a37] bg-[#21201d] text-[#989795]');
-    b.className = 'side-btn py-1.5 rounded text-xs font-bold border border-[#81b64c] bg-[#81b64c]/20 text-[#f1f1f1]';
+    b.className = 'side-btn py-1.5 rounded text-xs font-bold border border-[#e05a5a] bg-[#e05a5a]/20 text-[#f1f1f1]';
   });
   document.getElementById('btnNewGame').onclick = startPlayGame;
   document.getElementById('btnPlayFlip').onclick = () => { flipped = !flipped; renderBoard(); };
   document.getElementById('btnPlayUndo').onclick = () => { game.undo(); if (playMode !== 'local' && game.turn !== playerColor) game.undo(); viewIdx = -1; renderBoard(); };
   document.getElementById('btnPlayResign').onclick = () => { if (!game.history.length) return; stopClock(); toast('You resigned.'); };
   document.getElementById('btnActiveRetry').onclick = () => { if (pendingRetry) { game.undo(); pendingRetry = false; document.getElementById('activeCoachRetryRow').classList.add('hidden'); renderBoard(); } };
-  document.getElementById('btnActiveHint').onclick = () => { const b = search(game, 2, 1)[0]; if (b) { arrows = [{ from: b.move.from, to: b.move.to, color: '#81b64c' }]; renderArrows(); } };
+  document.getElementById('btnActiveHint').onclick = () => { const b = search(game, 2, 1)[0]; if (b) { arrows = [{ from: b.move.from, to: b.move.to, color: '#e05a5a' }]; renderArrows(); } };
 
   // Game Review controls
   document.getElementById('revCoachSelect').onchange = e => {
     selectedCoach = COACHES.find(c => c.id === e.target.value) || COACHES[0];
     settings.coachId = selectedCoach.id; saveSettings();
     updateCoachReviewCard(selectedCoach);
-    if (reviewData && viewIdx >= 0) showRevStep(viewIdx);
+    if (reviewData && viewIdx >= 0) showRevStep(viewIdx, false);
   };
-  document.getElementById('revFirst').onclick = () => { stopReviewAuto(); showRevStep(0); };
-  document.getElementById('revPrev').onclick = () => { stopReviewAuto(); showRevStep(viewIdx - 1); };
-  document.getElementById('revNext').onclick = () => { stopReviewAuto(); showRevStep(viewIdx + 1); };
-  document.getElementById('revLast').onclick = () => { stopReviewAuto(); if (reviewData) showRevStep(reviewData.length - 1); };
+  document.getElementById('revFirst').onclick = () => { stopReviewAuto(); showRevStep(0, false); };
+  document.getElementById('revPrev').onclick = () => { stopReviewAuto(); showRevStep(viewIdx - 1, false); };
+  document.getElementById('revNext').onclick = () => { stopReviewAuto(); showRevStep(viewIdx + 1, true); };
+  document.getElementById('revLast').onclick = () => { stopReviewAuto(); if (reviewData) showRevStep(reviewData.length - 1, false); };
   document.getElementById('revPlayPause').onclick = () => {
     if (reviewTimer) { stopReviewAuto(); return; }
     if (!reviewData || !reviewData.length) return;
     document.getElementById('revPlayPause').textContent = '❚❚';
     reviewTimer = setInterval(() => {
       if (viewIdx >= reviewData.length - 1) stopReviewAuto();
-      else showRevStep(viewIdx + 1);
+      else showRevStep(viewIdx + 1, true);
     }, 1150);
   };
 
@@ -2322,14 +2364,18 @@ r" content="#262522" />
     activeLesson = LEARN_DATA[learnCat][0];
     startLesson();
   });
-  document.getElementById('learnModeGuided').onclick = () => { learnMode = 'learn'; document.getElementById('learnModeGuided').className = 'px-2.5 py-1 rounded text-[11px] font-bold bg-[#81b64c] text-white'; document.getElementById('learnModePractice').className = 'px-2.5 py-1 rounded text-[11px] font-bold text-[#989795]'; startLesson(); };
-  document.getElementById('learnModePractice').onclick = () => { learnMode = 'practice'; document.getElementById('learnModePractice').className = 'px-2.5 py-1 rounded text-[11px] font-bold bg-[#81b64c] text-white'; document.getElementById('learnModeGuided').className = 'px-2.5 py-1 rounded text-[11px] font-bold text-[#989795]'; startLesson(); };
+  document.getElementById('learnModeGuided').onclick = () => { learnMode = 'learn'; document.getElementById('learnModeGuided').className = 'px-2.5 py-1 rounded text-[11px] font-bold bg-[#e05a5a] text-white'; document.getElementById('learnModePractice').className = 'px-2.5 py-1 rounded text-[11px] font-bold text-[#989795]'; startLesson(); };
+  document.getElementById('learnModePractice').onclick = () => { learnMode = 'practice'; document.getElementById('learnModePractice').className = 'px-2.5 py-1 rounded text-[11px] font-bold bg-[#e05a5a] text-white'; document.getElementById('learnModeGuided').className = 'px-2.5 py-1 rounded text-[11px] font-bold text-[#989795]'; startLesson(); };
   document.getElementById('learnRestart').onclick = startLesson;
   document.getElementById('learnNext').onclick = () => {
     if (learnStep < activeLesson.moves.length) {
       const r = game.move(activeLesson.moves[learnStep][0]);
-      if (r) playSfx(r);
-      learnStep++; updateLearnUI(); renderBoard();
+      if (r) {
+        playSfx(r);
+        learnStep++;
+        updateLearnUI();
+        animatePieceSlide(r.from, r.to, r.piece, renderBoard);
+      }
     }
   };
 
